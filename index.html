@@ -5662,6 +5662,78 @@ function gerarAnx7() {
   );
   renderDoc(&#x27;anx7&#x27;, html);
 }
+// ==================== TAMANHO DA FONTE / CABER EM 1 PÁGINA ====================
+const ZOOM_MIN = 0.5, ZOOM_MAX = 1.2;
+function getZoomDoc(docId) {
+  try { const v = parseFloat(localStorage.getItem(&#x27;zoomDoc:&#x27; + docId)); if (v) return v; } catch(e) {}
+  return 1;
+}
+function aplicarZoomNoHtml(docId, html) {
+  return html.replace(&#x27;&lt;div id=&quot;doc-root&quot;&gt;&#x27;, &#x27;&lt;div id=&quot;doc-root&quot; style=&quot;zoom:&#x27; + getZoomDoc(docId) + &#x27;&quot;&gt;&#x27;);
+}
+function setZoomDoc(docId, z) {
+  z = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)) * 100) / 100;
+  try { localStorage.setItem(&#x27;zoomDoc:&#x27; + docId, String(z)); } catch(e) {}
+  document.querySelectorAll(&#x27;[data-zoom-doc=&quot;&#x27; + docId + &#x27;&quot;]&#x27;).forEach(l =&gt; { l.textContent = Math.round(z * 100) + &#x27;%&#x27;; });
+  const fr = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
+  const root = fr &amp;&amp; fr.contentDocument &amp;&amp; fr.contentDocument.getElementById(&#x27;doc-root&#x27;);
+  if (root) root.style.zoom = z;
+  return z;
+}
+function ajustarFonteDoc(docId, delta) {
+  if (delta !== &#x27;fit&#x27;) { setZoomDoc(docId, getZoomDoc(docId) + delta); return; }
+  const fr = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
+  if (!fr) { alert(&#x27;Gere o documento primeiro clicando em &quot;Gerar Documento&quot;.&#x27;); return; }
+  const d = fr.contentDocument, root = d.getElementById(&#x27;doc-root&#x27;), body = d.body;
+  const credit = d.querySelector(&#x27;.credit&#x27;);
+  const bodyCss = body.style.cssText, creditCss = credit ? credit.style.cssText : &#x27;&#x27;;
+  // simula a página impressa: A4 com as margens da impressão e sem o rodapé de crédito
+  body.style.cssText += &#x27;;padding:15mm 18mm 15mm 20mm;width:210mm;max-width:none;box-sizing:border-box;margin:0&#x27;;
+  if (credit) credit.style.display = &#x27;none&#x27;;
+  const alvo = 297 * 96 / 25.4 - 6;  // altura útil da folha A4 em px (com folga)
+  let z = 1;
+  for (; z &gt; ZOOM_MIN; z = Math.round((z - 0.01) * 100) / 100) {
+    root.style.zoom = z;
+    if (body.getBoundingClientRect().height &lt;= alvo) break;
+  }
+  const coube = body.getBoundingClientRect().height &lt;= alvo;
+  body.style.cssText = bodyCss;
+  if (credit) credit.style.cssText = creditCss;
+  setZoomDoc(docId, z);
+  if (!coube) alert(&#x27;Mesmo com a fonte em &#x27; + Math.round(ZOOM_MIN * 100) + &#x27;% este documento não cabe em 1 página. Ele será impresso em 2 páginas.&#x27;);
+}
+function montarControlesFonte() {
+  const st = document.createElement(&#x27;style&#x27;);
+  st.textContent = &#x27;.fonte-ctl{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding-right:10px;border-right:1px solid rgba(0,0,0,.15)}.fonte-ctl .zv{min-width:40px;text-align:center;font-size:12px;font-weight:600}&#x27;;
+  document.head.appendChild(st);
+  document.querySelectorAll(&#x27;.doc-preview-bar&#x27;).forEach(bar =&gt; {
+    const alvo = bar.nextElementSibling;
+    if (!alvo || !/^prev-/.test(alvo.id)) return;
+    const id = alvo.id.slice(5);
+    if (id === &#x27;capa&#x27;) return;  // a capa já tem layout fixo de 1 página
+    const row = bar.querySelector(&#x27;.row&#x27;); if (!row) return;
+    const mk = () =&gt; {
+    const c = document.createElement(&#x27;span&#x27;);
+    c.className = &#x27;fonte-ctl&#x27;;
+    c.title = &#x27;Tamanho da fonte do documento (vale na pré-visualização e na impressão)&#x27;;
+    c.innerHTML = &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,-0.05)&quot; title=&quot;Diminuir a fonte&quot;&gt;A−&lt;/button&gt;&#x27; +
+      &#x27;&lt;span class=&quot;zv&quot; data-zoom-doc=&quot;&#x27; + id + &#x27;&quot;&gt;&#x27; + Math.round(getZoomDoc(id) * 100) + &#x27;%&lt;/span&gt;&#x27; +
+      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,0.05)&quot; title=&quot;Aumentar a fonte&quot;&gt;A+&lt;/button&gt;&#x27; +
+      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;fit\&#x27;)&quot; title=&quot;Reduz a fonte até o documento caber em 1 página A4&quot;&gt;↧ Caber em 1 pág.&lt;/button&gt;&#x27;;
+    return c; };
+    row.insertBefore(mk(), row.firstChild);
+    // cópia no topo da página, ao lado do botão Imprimir, para ficar fácil de achar
+    const hdr = alvo.closest(&#x27;section&#x27;) &amp;&amp; alvo.closest(&#x27;section&#x27;).querySelector(&#x27;.page-header&#x27;);
+    const btn = hdr &amp;&amp; hdr.querySelector(&#x27;button&#x27;);
+    if (btn) {
+      if (btn.parentNode === hdr) {
+        const w = document.createElement(&#x27;div&#x27;); w.style.cssText = &#x27;display:flex;align-items:center;gap:8px&#x27;;
+        hdr.insertBefore(w, btn); w.appendChild(mk()); w.appendChild(btn);
+      } else { btn.parentNode.insertBefore(mk(), btn); }
+    }
+  });
+}
+
 function docHtml(titulo, corpo) {
   return `&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;
   &lt;title&gt;${titulo}&lt;/title&gt;
@@ -5675,7 +5747,7 @@ function docHtml(titulo, corpo) {
     .credit { font-size: 8pt; color: #aaa; text-align:center; margin-top:30px; border-top: 1px solid #eee; padding-top: 8px; font-style:italic; }
     @media print { body { padding: 15mm 18mm 15mm 20mm; } .credit { display:none; } @page { size: A4; margin: 0; } }
   &lt;/style&gt;&lt;/head&gt;&lt;body&gt;
-  ${corpo}
+  &lt;div id=&quot;doc-root&quot;&gt;${corpo}&lt;/div&gt;
   &lt;div class=&quot;credit&quot;&gt;Gerado por: Sistema de Prestação de Contas — Caixa Escolar Albertina Alves Nascimento&lt;/div&gt;
   &lt;/body&gt;&lt;/html&gt;`;
 }
@@ -5740,6 +5812,7 @@ function gerarCapa() {
 }
 
 function renderDoc(docId, html) {
+  html = aplicarZoomNoHtml(docId, html);
   const el = document.getElementById(&#x27;prev-&#x27; + docId);
   el.innerHTML = `&lt;iframe srcdoc=&quot;${escAttr(html)}&quot; style=&quot;width:100%;height:580px;border:none;background:#fff&quot;&gt;&lt;/iframe&gt;`;
 }
@@ -5802,6 +5875,7 @@ function escAttr(s) {
 }
 
 // ==================== START ====================
+montarControlesFonte();
 init();
 &lt;/script&gt;
 &lt;/body&gt;
