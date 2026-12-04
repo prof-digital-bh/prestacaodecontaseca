@@ -1704,6 +1704,12 @@
   #pg-sidebar-box .pg-side-inner{padding:12px 14px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);}
   #pg-sidebar-box .pg-side-inner.hidden{display:none;}
 
+
+  /* ── Controle de fonte dos anexos ── */
+  .fonte-ctl{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+  .fonte-ctl .btn{padding:6px 9px}
+  .fonte-val{min-width:42px;text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted)}
+
   /* PRINT STYLES */
   @media print {
     .sidebar, .page-header .btn, .action-btn, .modal-overlay { display: none !important; }
@@ -2816,27 +2822,37 @@
             <div class="card-title">🗂 Capa — Prestação de Contas</div>
             <div class="gap-8">
               <button class="btn btn-secondary" onclick="imprimirCapa()">🖨 Imprimir</button>
+              <button class="btn btn-secondary" onclick="preencherCapa(true)" title="Buscar dados do TC e da parcela">↺ Atualizar</button>
               <button class="btn btn-primary" onclick="gerarCapa()">↺ Gerar</button>
             </div>
           </div>
           <div class="form-grid">
             <div class="field">
-              <label>Nº da Parcela</label>
-              <select id="capa-parcela">
-                <option value="1ª">1ª Parcela</option>
-                <option value="2ª" selected>2ª Parcela</option>
-                <option value="3ª">3ª Parcela</option>
-                <option value="4ª">4ª Parcela</option>
-                <option value="Única">Parcela Única</option>
+              <label style="color:var(--accent3)">TC / Aditivo</label>
+              <select id="capa-tc" onchange="preencherCapa()"><option value="">— Usar TC Ativo —</option></select>
+            </div>
+            <div class="field">
+              <label style="color:var(--accent3)">Parcela <span style="font-size:10px;color:var(--text-dim);font-weight:400">(preenche termo, tipo e ano)</span></label>
+              <select id="capa-parcela" onchange="preencherCapa()">
+                <option value="">— Selecione a Parcela —</option>
+                <option value="01">1ª Parcela</option>
+                <option value="02">2ª Parcela</option>
+                <option value="03">3ª Parcela</option>
+                <option value="04">4ª Parcela</option>
+                <option value="05">5ª Parcela</option>
+                <option value="U">Parcela Única</option>
               </select>
+            </div>
+            <div id="capa-autofill-badge" style="display:none;grid-column:1/-1;padding:8px 12px;background:rgba(56,217,169,0.08);border:1px solid rgba(56,217,169,0.25);border-radius:7px;font-size:12px;color:var(--accent2);align-items:center;gap:8px">
+              <span>✓</span><span>Termo, tipo e ano preenchidos automaticamente — você pode editar conforme necessário.</span>
             </div>
             <div class="field">
               <label>Termo / Aditivo</label>
-              <input type="text" id="capa-termo" placeholder="Ex: TC-225/ 1º Aditivo" value="TC-225/ 1º Aditivo">
+              <input type="text" id="capa-termo" placeholder="Ex: TC-225/ 1º Aditivo" onchange="gerarCapa()">
             </div>
             <div class="field">
               <label>Tipo</label>
-              <select id="capa-tipo">
+              <select id="capa-tipo" onchange="gerarCapa()">
                 <option value="Custeio">Custeio</option>
                 <option value="Capital">Capital</option>
                 <option value="Além dos Muros">Além dos Muros</option>
@@ -2846,7 +2862,7 @@
             </div>
             <div class="field">
               <label>Ano</label>
-              <input type="number" id="capa-ano" placeholder="2026" value="2026">
+              <input type="number" id="capa-ano" placeholder="2026" onchange="gerarCapa()">
             </div>
           </div>
         </div>
@@ -2864,6 +2880,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📄 Anexo I — Certidão de Execução do Objeto</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx1',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx1">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx1',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx1','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx1')">🖨 Imprimir</button>
               <button class="btn btn-secondary" onclick="preencherDadosParcelaForcado('anx1')" title="Buscar dados da parcela nos Termos e Despesas">↺ Atualizar</button>
               <button class="btn btn-primary" onclick="gerarAnexo1()">↺ Gerar</button>
@@ -2912,6 +2929,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📋 Anexo II — Deliberação do Conselho Fiscal</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx2',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx2">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx2',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx2','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx2')">🖨 Imprimir</button>
               <button class="btn btn-secondary" onclick="baixarTXT()">⬇ Baixar .txt</button>
               <button class="btn btn-secondary" onclick="preencherDadosParcelaForcado('anx2')" title="Buscar dados da parcela (Período, Data de Crédito, Valor) nos Termos e Despesas">↺ Atualizar</button>
@@ -3081,6 +3099,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📋 Anexo IV — Relação de Guias Pagas</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx4',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx4">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx4',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx4','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx4')">🖨 Imprimir</button>
               <button class="btn btn-secondary" onclick="preencherDadosParcelaForcado('anx4')" title="Buscar dados da parcela (Período, Data de Crédito, Valor) nos Termos e Despesas">↺ Atualizar</button>
               <button class="btn btn-primary" onclick="gerarAnexo4()">↺ Gerar</button>
@@ -3125,6 +3144,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📋 Anexo V — Parecer do Conselho Fiscal</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx5',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx5">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx5',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx5','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx5')">🖨 Imprimir</button>
               <button class="btn btn-secondary" onclick="preencherDadosParcelaForcado('anx5')" title="Buscar dados da parcela (Data de Crédito, Período) nos Termos e Despesas">↺ Atualizar</button>
               <button class="btn btn-primary" onclick="gerarAnexo5()">↺ Gerar</button>
@@ -3171,6 +3191,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📋 Anexo VI — Termo de Doação (Bens de Capital)</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx6',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx6">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx6',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx6','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx6')">🖨 Imprimir</button>
               <button class="btn btn-secondary" onclick="preencherDadosParcelaForcado('anx6')" title="Buscar dados da parcela (Período, Data de Crédito, Valor) nos Termos e Despesas">↺ Atualizar</button>
               <button class="btn btn-primary" onclick="gerarAnexo6()">↺ Gerar</button>
@@ -3215,6 +3236,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📋 Anexo VII — Formulário Trabalho de Campo</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx7',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx7">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx7',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx7','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx7')">🖨 Imprimir</button>
               <button class="btn btn-primary" onclick="gerarAnexo7()">↺ Gerar</button>
             </div>
@@ -3241,6 +3263,7 @@
         <div class="card mb-16">
           <div class="card-header"><div class="card-title">📋 Anexo VIII — Termo de Recebimento Definitivo</div>
             <div class="gap-8">
+              <span class="fonte-ctl" title="Tamanho da fonte do anexo (impressão e pré-visualização)"><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx8',-0.5)" title="Diminuir fonte">A−</button><span class="fonte-val" id="fonte-val-prev-anx8">12px</span><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx8',0.5)" title="Aumentar fonte">A+</button><button class="btn btn-secondary" onclick="ajustarFonteAnexo('prev-anx8','fit')" title="Reduz a fonte automaticamente até caber em 1 página A4">↧ Caber em 1 pág.</button></span>
               <button class="btn btn-secondary" onclick="imprimirAnexo('prev-anx8')">🖨 Imprimir</button>
               <button class="btn btn-secondary" onclick="preencherDadosParcelaForcado('anx8')" title="Buscar dados da parcela (Data de Crédito, Período) nos Termos e Despesas">↺ Atualizar</button>
               <button class="btn btn-primary" onclick="gerarAnexo8()">↺ Gerar</button>
@@ -7594,7 +7617,7 @@ function showSection(id) {
   if (id === 'relatorios') rptInit();
   if (id === 'dashboard') renderDashboard();
   if (id === 'alertas') renderAlertas();
-  if (id === 'anexos') { popularAnx6ComCapital(); popularTodosAnexosTCSelects(); }
+  if (id === 'anexos') { popularAnx6ComCapital(); popularTodosAnexosTCSelects(); if (typeof preencherCapa === 'function') preencherCapa(); }
   if (id === 'links') renderLinks();
   if (id === 'federal') fedAbrirModulo();
   if (id === 'extratocef') cefAbrirModulo();
@@ -12051,7 +12074,7 @@ function popularTCSelectAnexo(selId) {
 }
 
 function popularTodosAnexosTCSelects() {
-  ['anx1-tc','anx2-tc','anx3-tc','anx4-tc','anx5-tc','anx6-tc','anx8-tc'].forEach(popularTCSelectAnexo);
+  ['capa-tc','anx1-tc','anx2-tc','anx3-tc','anx4-tc','anx5-tc','anx6-tc','anx8-tc'].forEach(popularTCSelectAnexo);
 }
 
 function getTCDoAnexo(selId) {
@@ -12075,6 +12098,7 @@ function mostrarAnexo(id, el) {
   document.querySelectorAll('#anexo-tabs .parcela-tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   popularTodosAnexosTCSelects();
+  if (id === 'capa') preencherCapa();
 
   // Sincronizar select de parcela com state.parcelaSelecionada ao abrir o tab
   if (id === 'anx2' && state.parcelaSelecionada) {
@@ -12090,15 +12114,52 @@ function mostrarAnexo(id, el) {
 }
 
 // ==================== IMPRIMIR ANEXO ====================
+const FONTE_ANEXO_PADRAO = 12, FONTE_ANEXO_MIN = 7, FONTE_ANEXO_MAX = 16;
+function getFonteAnexo(previewId) {
+  try { const v = parseFloat(localStorage.getItem('fonteAnexo:' + previewId)); if (v) return v; } catch(e) {}
+  return FONTE_ANEXO_PADRAO;
+}
+function setFonteAnexo(previewId, px) {
+  px = Math.max(FONTE_ANEXO_MIN, Math.min(FONTE_ANEXO_MAX, px));
+  try { localStorage.setItem('fonteAnexo:' + previewId, String(px)); } catch(e) {}
+  const box = document.getElementById(previewId);
+  if (box) box.style.fontSize = px + 'px';
+  const lbl = document.getElementById('fonte-val-' + previewId);
+  if (lbl) lbl.textContent = px + 'px';
+  return px;
+}
+function ajustarFonteAnexo(previewId, delta) {
+  if (delta === 'fit') {
+    const txt = document.getElementById(previewId).textContent;
+    if (!txt || txt.startsWith('Clique')) { alert('Gere o documento primeiro.'); return; }
+    // mede o texto numa área do tamanho útil de uma página A4 (186mm x 273mm ≈ 703 x 1032 px)
+    const m = document.createElement('div');
+    m.style.cssText = "position:absolute;left:-9999px;top:0;width:703px;font-family:'Courier New',monospace;line-height:1.5;white-space:pre-wrap;word-wrap:break-word";
+    m.textContent = txt; document.body.appendChild(m);
+    let px = FONTE_ANEXO_PADRAO;
+    for (; px > FONTE_ANEXO_MIN; px -= 0.5) { m.style.fontSize = px + 'px'; if (m.scrollHeight <= 960) break; }
+    document.body.removeChild(m);
+    setFonteAnexo(previewId, px);
+    if (px <= FONTE_ANEXO_MIN) alert('Mesmo com a fonte mínima (' + FONTE_ANEXO_MIN + 'px) o texto pode passar de 1 página.');
+    return;
+  }
+  setFonteAnexo(previewId, getFonteAnexo(previewId) + delta);
+}
+function iniciarFonteAnexos() {
+  document.querySelectorAll('[id^="fonte-val-prev-anx"]').forEach(el => setFonteAnexo(el.id.replace('fonte-val-', ''), getFonteAnexo(el.id.replace('fonte-val-', ''))));
+}
+document.addEventListener('DOMContentLoaded', iniciarFonteAnexos);
+
 function imprimirAnexo(previewId) {
   const txt = document.getElementById(previewId).textContent;
   if (!txt || txt.startsWith('Clique')) { alert('Gere o documento primeiro.'); return; }
+  const fs = getFonteAnexo(previewId);
   const w = window.open('', '', 'width=800,height=700');
   w.document.write(`<html><head><title>Documento</title><style>
-    body{font-family:'Courier New',monospace;font-size:12px;padding:30px;line-height:1.7;color:#000;background:#fff}
-    pre{white-space:pre-wrap;word-wrap:break-word}
-    .credit{font-family:'Segoe UI',Arial,sans-serif;font-size:10px;color:#888;text-align:center;margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-style:italic}
-    @media print{body{padding:15px}}
+    @page{size:A4;margin:12mm}
+    body{font-family:'Courier New',monospace;font-size:${fs}px;padding:0;line-height:1.5;color:#000;background:#fff}
+    pre{white-space:pre-wrap;word-wrap:break-word;font:inherit;margin:0}
+    .credit{font-family:'Segoe UI',Arial,sans-serif;font-size:10px;color:#888;text-align:center;margin-top:12px;padding-top:6px;border-top:1px solid #ddd;font-style:italic}
   </style></head><body><pre>${txt}</pre><div class="credit">Criado e desenvolvido por Prof. Everton Correa Alves</div></body></html>`);
   w.document.close();
   setTimeout(() => w.print(), 300);
@@ -12436,46 +12497,79 @@ _____________________________________________
 // ==================== CAPA ====================
 const _PMC_LOGO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/4QLgRXhpZgAATU0AKgAAAAgABAE7AAIAAAAHAAABSodpAAQAAAABAAABUpydAAEAAAAOAAACyuocAAcAAAEMAAAAPgAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAT0ZGSUNFAAAABZADAAIAAAAUAAACoJAEAAIAAAAUAAACtJKRAAIAAAADMDcAAJKSAAIAAAADMDcAAOocAAcAAAEMAAABlAAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMjAyNjowNjowMSAxNDoxMzoxNAAyMDI2OjA2OjAxIDE0OjEzOjE0AAAATwBGAEYASQBDAEUAAAD/4QQZaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLwA8P3hwYWNrZXQgYmVnaW49J++7vycgaWQ9J1c1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCc/Pg0KPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0idXVpZDpmYWY1YmRkNS1iYTNkLTExZGEtYWQzMS1kMzNkNzUxODJmMWIiIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIvPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIj48eG1wOkNyZWF0ZURhdGU+MjAyNi0wNi0wMVQxNDoxMzoxNC4wNjc8L3htcDpDcmVhdGVEYXRlPjwvcmRmOkRlc2NyaXB0aW9uPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIj48ZGM6Y3JlYXRvcj48cmRmOlNlcSB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPjxyZGY6bGk+T0ZGSUNFPC9yZGY6bGk+PC9yZGY6U2VxPg0KCQkJPC9kYzpjcmVhdG9yPjwvcmRmOkRlc2NyaXB0aW9uPjwvcmRmOlJERj48L3g6eG1wbWV0YT4NCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8P3hwYWNrZXQgZW5kPSd3Jz8+/9sAQwAHBQUGBQQHBgUGCAcHCAoRCwoJCQoVDxAMERgVGhkYFRgXGx4nIRsdJR0XGCIuIiUoKSssKxogLzMvKjInKisq/9sAQwEHCAgKCQoUCwsUKhwYHCoqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioq/8AAEQgA+wENAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8A+kaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKDQAZqveXsVjbtNOSFX06n2qeuf8W7/scG37vmHP1xxSbsrkVJcsHIv2mtJeqWtrS5ZR1JCgfq1Mudfgs5Al1bXMZPQlVwfxBqzpiRrptuIQAnlgj8qh1u0W50qbIy0a71PoRS1sQ+fkunqX45kljV4zuVhkH1FOzWHod9HDoIkuHCrExXJ/QVXl8SXE8hGnWZdQfvMCc/gOlHMrB7aKim+p0m7mlzXOW3ifazJqNuYmA4KA8/gahm8Vyu+21tVHP8ZyT+Ao5kL6xTtudLLPHCheVgijqxOAKoHxFpgbb9oz7hGx/KuW1DVJ9QljW8HlonVEGPxwe9bOnQaHdKqRxq0npKTuNTzXehCrOcrQt8zVfWLRbVriN/OVOSI8Ej8M1PaXcd5bJPDnY4yM9RWPc+GbaQFrR2gcjpnKmsObXLrwqzWUsCzM3zr8+AB+VO7T1KdScH760Ot1DVrfTdnnh2Mh4CAE/wA6JdZsYFHnTqrEZ2dSPqBXMWQuPFkxuziCFfkwTu2+w9a3ofDmnwr88ZlPcyHP/wBai8nsEZ1JNuK0J4Nd064cJHcAMTgBgVz+dXwc1zes6XpkFsSjJbzAZUA/e9sVHpXiKO3sxDe+YzKcKwGePejms7MFVcZcszqc0m6sS58TWkcAa3Bmc9F6Y+tUh4h1BMSTWI8rvhWH60+ZFOtBdTqCcVmT+ILWG8Nqsc0soOMRqDz6dadaaxb39u7QHEiqWMbdR/jWX4XtxLLcXcnL7sAn35NDe1hSqXaUOpsy6i0MXmPZXO0DJwEJH4BqZp+s2uos6wB1ZOquADj161dIrlrFAnjB1h+4GfOOnT/Ghtpoc5ShJdmdXmlzSCiqNhaKKKACiiigAooooAKKKKACg0UGgBKqajZrfWbQucZHB9D2NW6OtAmk1ZnPaLfvZSHTL/8Adup/dsehz2/wrX1CVY9NuHPRY2/lTNQ0yDUItsy4YfdcdRXnniiLU7bUVgu5pZYlUeS2TtI/xqNUrHPKUqUbPVG9o+ky6iFa4LC0jPAz9498f410F/cwaPp58pFXjbGgHU1z2ka/PZ6ZDFPCrhVwSHw34g1Feal/aGoJPcxM0CfdiB/mai6S0MY1IQhaO4yazuZbN9Ru2I3sNu7q+f6V1OjQxDSoGWNVLJklVxk+tYkiX+uSIJY/s1qndhgD356mugS6s7SBYo3yqKAAvNVFWdy6MUpOXTzMHUw2meIFu3j3wy9QRweMEf1p1zHod1H5kM4tpOvygjn3H+FadzfW1xGY5YDKh7NWUbOx3krbHHoZDik7dAlFJu1miGHXL+GGWKIi5VB8sxUkqPX/APXSDQ9M1yEPcX7m8Jyz5wfpg9a1IrwwRhIIoolH8KrVK4ggunLtCiN3MY25oJs+ruS/2W3h6ETaVN+6UfvIpmHz+/1qO78TSTxLFap5LN952Odv0qFNPt1bLKzj0Zv8KtMlo8YjaxhwOhXIP5jmld9AvK1o6GdNHYRW5kmumu7lhwFyFB9yeTWhomiwzWJnvYdxc/ICSMD1pYLbTYpA7Whcg5G58j8q2I9RtmGCWT6inFK+pVOnG95WOTi097jULqOyIVoGJRSeSA2ODXQ6PqovFNtd/LdJwVIxux/WqN/ZXEGoHUdJYS5OWRDkg9+O4NZ19em4uEnED210pGSvGffHrR8Jmn7J/wBamxq2ibCbvTAY5VBLIvRvXA9aPCjgWk655EgOPwqqviqdINklupmHBYnA/KuLeXUH1pntvNW4eUmNYs9zwB7UXV7obnBTUofcemavqqWEGFIadvuJ/U1X0HTHto3ubrPnzdc/wjr+dSado/kyi6vn+0XR53Hop9q1gMdKtK7uzqUXKXNIKKKKo1FooooAKKKKACiiigAooooAKDRQaAEoopCwXGSB9aAFpCoYYIyKXNQvcKlwkR6vmgTMi/0rTopQ7WzZbnCNhTVSbX7eymisVlSGRwCkESFnwTjdgAnGe/SuiuIFuISjfgfQ1w+taFcXGsw3Nu0KPHE0Mom3lT8wZG2qRu2ndwSPvnn1h6MwlHlemhaudfsUL77r7RIjlGSFWmcEDJG1ATwAe1Y954t8i6jWO3McJMpMk7KFkREk+YEElcPGFwRn5gcdqtJ4UsRdS3DvMZJCW/dv5YQkknbtwRnJHJPBrRt9KsbVi1vaRIxIJIXniloRoYUetXeseGbieON4pIblEl+yglzDuUsyDk52E8dfbPFVd+pvqP2nS3v3slklW3JjLbgUiYAhhnb5gcBj0GecV2UNt5aKkEGxBwFRMAfgKmFncv0ib8aQa9jz1Idf1fSp4raaRbaWC4to2i27Ww00e7JcEEkIQQDwfrjTS015ZpJLZZIopHeTynkjDcICikgkZZjgkZ+6fUV2S6dc44iwOwyBS/2bdf8APP8A8eFPUdpdjjbMeIk8O3QkWZbzz08nzwhfysrv4V2G7G/A3dcdKdcwazd6HpkEm4Xj3OZGO5FCqrsvmbGyAcKp56kfSuv/ALNuf+ef/jwppsrkf8sm/CjUVn2OAXxLqum26QvbNL5do08j3CgMG3SlkALgkJsA4DZGMnkZuaf4qlt5xZaqJLm489YTLBGNoJEak9s/vGbjsFPXHPXtDKFIeNsEcgiqU+nWdxIrz20bSJnaxXBGetIHZbop2XiTT72SNYJSrOzIRINhV1ZUK88E7mC8E88VuQalKP8AVzCQDtnNYFx4YsJLeWK282z8zZhrd9pj2urjbnIGSozUOneG2sPEAv0nUQLDJEkKKV+8yFc887QpHvnNFw9Dq9tnqkgS6tQZD/GtaNpY29khS2jCA9feo9OtfJh3uPnb9BU/nqLkQ/xFdwq0upvFW1e5NRRmkDAkgEZHUVRoLRRRQAtFFFABRRRQAUUUUAFFFFABQaKDQAlRzxCaIo3cflUlI1AGTZXjwy+ROflzgE9jUU85OpeYDwjgD8KjvMfbZcf3qh71nfocrk1odN2qpdWCXLKxO0jqQOoq0v3B9KWtDpaTWpTTTLdOql/941YWCNPuRqv0FSUUrAkkJilxRRTGFFFFABRRRQAhGaY0Mb/eRW+oqSigCnJplu/RSh/2TUUelKk6uX3KpzgitGilZE8kb3sJ2rFuZyuqGQdEYD/Gtuucn/4+JP8AfP8AOlIio9EX9QvSG8qFsH+Jh/KrllB5NuAfvHlj71hLy4zzzXSChahB8zbYtFFFUai0UUUAFFFFABRRRQAUUUUAFBooNACUjMFUs3AAyaWqWpz+XbbB95+PwoE3ZXMiV/MlZz/Ec0ijc4HqabVmwVTdqZGCheeT1NZHGtWboGABS00NkcHNOrU7QooooAKjmmSCFpJDhVGTUlZOuyEW8aD+Jsn8Kxr1PZU3PsA+PXIHk2ujRg9GPNaSsGUFSCD0Irjq0dM1E2x8qU/uj0P9015mHx8nLlq/eI6GisVdePn4aLEWevce9aMt/bwxh3lXDDIxyTXowxNKabT2GWaKyX16MH5IXYepIFXLK+S9jLICpX7yntRDE0py5YvUC1RRRXQAHpXPXS7LqUH+8TXQnpWNqYQ3AkRgSww2DUy2MquxRro4JBLAjjuK5ytXSp8o0J6jkfSlEzpOzsaVFFFWdItFFFABRRRQAUUUUAFFFFABQaKDQAhrldevZPNzEcfNtB9AK6k1zF1AsxeOUd/yNRPYwr3cbIzbfU23Bbjkf3gOlaYIIBHIPSsS5spLfk/MnZgK0NMcta4b+E4FZpnFTlK/LI0ra6e3kBBOzPK9jW8p3KCOhrmq6OAYgjB7KK0iztpN7CXEy29u8rdFGeKyBrz7vmgG32bmte4iE9u8TdGGK5SWNoZWjkGGU4IrzsdVq0nFwehubranHc2sggcxzbTtDdc1gu7yNl2LH1JzSUV5dbETrW5hBRRRXOAUUUUAFbOimKKJ2eRAznAUnnArGpVGWAHc962o1fZTUrXA7AGlqpp8D21qEkbc3X6e1W6+nhJyim1YZh3t480rKrERqcADvVSnOMOwPqarXrmOzcrwcYzUtnFOXVla61HYxSDBI6sam0e+m+1Fnbdtwen6VmW9tJcNhBgDqx6Cti2tlto9qck9T61Cbvcwg5SlzHVqcqCO9LTIQRCgPXaKfXQeoLRRRQAUUUUAFFFFABRRRQAUGig0AJWfeacZmMkOA/cHvWhRStcUoqSszm5baRAVmiODwQRwaghhSCPYnTJPNdHeyeVaSMOuMD8awKzkrHLOKiyW3j824RPU10IGKy9Jiyzynt8orVNXHY2pKyuZuq3s1psEKjDdWIz+FYk9xJcvvlILeoGK0NV1FJcwRKGAPLn19qyq+fxlVyqOKldGgUUUVwgFFFMmlSCFpZW2ogyTQG+g+iqun3DXdmJ2G3exKr6DPFWqCpRcXZhRRRQSb+izyS27JJyqEBT/AErTrC0zUliCwTABeisB/Ot3tX0mDmpUlZ3sMwb+LyrxuOG+YVUljEsTRt0YYrZ1aPdAsg6qf0rIroejOSorSFhtyFEcMbEDoAK0rTTWDrJPxjkL/jU+mP5lmAf4TiroqklY1hTVriDpS0UVRsLRRRQAUUUUAFFFFABRRRQAUGig0AJRRRQBR1ZsWoHqwrGq94ov4dL0eS9ut/kwAu+xdzY9h3ri5PHFtDPLHNpOrRiEp5rvbqBEHOFLfNnH4VnLc5qibkegaYu2zB/vEmrhGVIqrp4xZp+P86t1a2N4/CjmbvTZ7eRtqM8eeGAzVMgjqCPrXYkVz2tFvt2CMKFG33rxMXhI0o88WUZ9FFVp9QtracRXEnlswyNw4P415YRi5OyLNc94luzmO0Q8fef+ldArK6hkYMp5BByDXEajP9q1KeTPDOQv0HAq4LU7cDT5qnM+h1+np5em26/9MwfzGas1VnvbaxjC3EqqQPujk/lVSLXY7m4EVpbSyse/AwPWlZsw9lUneSWhq0Ug6DPB9KfHG0sion3mOBk4pJNuyMBFBLAKMknAFdbAjJAiucsFANUrDS0tj5knzydj2H0rRr38Fh5Uk5S3Yyveruspf93NYFdFcjNrL/umuN1PVhp8sMEVpcXtzMCUhtwM7R1YliAByO9dstznq7o6XR2+WVfcGtKue8K6lFqkEs8KSRYJSSKVdrxuDgqR610NUtjWHwhRRRTLFooooAKKKKACiiigAooooAKDRQaAEooooA5/xtapeeFb2Ca4FrG8Lh7hhkRDaSWP0xmufutCg1JtQuVuWA1OCJMqAQoTkMPXOa7TU032bH+6Qa861fx3Dpyn7Jo+pXrlzGmYvIWRxxtXzMM//AFaoe5hUT5tD0bT23Wan3P86t1j+G7ma50qN7u3NrOyq8kBcMYiRyuR1wa2KpbGsfhQU140kGJEVx6MM06iiyZRk6zbxR2YaKJEO8ZKqB61yOuWX2vTyyjMkPzL9O4/z6V6BPClxE0cgyrDms1tCtzkeZJg9uK8rFYSc6nPAunNwmpLoeV2moXFlu8iQhWHK9qrVJcIsV1KiHKq5APqM1HXnNWZ9NGMfiS3JIo5Lm4WNctJI2OT1NdpYWMVhbiOIcn7zd2NY/guyjvtdZJW27IWZceuQP5Gu9j0KFWy8rMPTAFarDVaqvHY8jH1G5KmtkY3lSbA+xtp6NtODRHHI7gRqxbPG0V1saLGgRBhQMADtTq61lq/mPNGRbvKTzPv7Ru+tPoor1logIbs7bOUn+6a80169dtcjiOm69bvbo3l6jYQrKjKcZBUbiR7Fc5HA716JqcmyzI/vHFeb69Hdt4jd57LWZbEW6CKXS7lQY3y24mMOGbgrzg/d6VMtzCfxHVeAUjGkSSRQXkIkldib5Ss0p3H94wIBG7AIBAwMcV1dY/hqLy9Ij+edwyghrj/AFhGM/N784rYqlsaQ+EKKKKZYtFFFABRRRQAUUUUAFFFFABQaKDQAlFFFADJkEkToejKRXlWq6Pq0Xia6utCi1D7XKAHuZ7i3WBRj7ql45HA9lXHNesVzHiBLXTLl9WujKqpEVLIHcAEjPyLnJzjnBI/OpZlU7kHhJdWsrdI/EN7BeXTMQ0kEWxQOwPTJHrgfSuurzRvHelALJBFfzRmcW4kW0ZV8wkAL82CTz0Ar0OzuBPAGz8w4b60RFTfRliiiiqNgrI8R6smk6PNMWHmMNkQ7lj/AIda0Luf7PbvLseTauQsa5Y/QV55qWn+IfEuo+bLZPDGOI0kYBUH+PvXPXqSjG0Vds6KFNTleTskcsSScnqaK69/h9dppzy/aUe5AysSjg+2TXLwWxkv0tZ28gtII2Zx9w5xyK8WdKcGuZbnu061OafK9i34f1P+ydbgum/1YOyT/dPB/wAfwr16J1kRXRgwYZBB6ivMLvwRrFvkxxx3A/6Ztz+RrY8OalqujhbHVNPumt/4JVjLmP24zxXdhZSpPkmtDzsXGFb36b1O6opsbiRQynIIyDTq9Q8sKKKjmmWGFnbsPzoAydZu44z+9dY44VLu7HAX6n6V5TYWN7qGuXNxp6peeZcEpq1rcr8qtcCT96MhlKxgRhMEH1ANdL4wvX1DQ9tnJObe4n8u6ubWATtAgJDHYevzLjgHvVrwjYx6pfJqk39l3zquyLUrAFTKndXXnBBAGMnvwOlZnNe7udzZRmK1RSMHGT+NWKBRWh0LRBRRRQMWiiigAooooAKKKKACiiigAoNFBoASiiigAqve2/2i3Kj7w5U1YoxQJq6seSTwfYPGtzdy2zXmqzEtYafAx8uNQPLNxKT8qsQNueuBgAkmug8I+IpLqa4jklW8Nu22e6t022+/J/dIScsVHU9Px4rS8Z6Fcapos8dhK0TuQzKHKCQA8qWAyAehI55rgTd3fh7XvOXSbCwmurUIbW3cmC0t0fHnTOqAsxZwowuFGcnrUbGDTTPZUdZEDIcgjINOrk/C/iIahpMF6I9kc24NGG3bWVirbTxuGVOD3GDXURzLKgZCCDVJmsZJjyM0baWimWJiua8TeE4tWBubQiK8A69pPY+/vXTUVE4RmrSLhOUJc0Sho800+lwm7jKTquyUN/eHBP49avbR6UYpapaKxD1dwAxRRTWcIpLEADqTTAUnHWsPUrwzbvKBdEBIUfxGk1bWoYrWeSSVYraBC8shPQAZJPtivPtU1CTxHcCXS5p4G00ZuLCW1c3CFipSVIlYbzgEANkDJ4yMVDdzGcr6IcskesQ6dqrXaxapdy/Z4biw+R7cYY+XIjE+YFIOQw4ySMV6bpNmbW1Bk2mRxliFxk9zj3PNcz4L0EvbRapq9jCupOX33D26JO6ljtDlR97bt3e9dsOKaXUcI9QoooqjUKKKKAFooooAKKKKACiiigAooooAKDRQaAEooooAKKKKAEIBGD0rmde8MWl9JHPKkh8rO14pGjZAcZGVIJU4HHTiunpCMik1cmUeZHlN5p40zdrGqySpPbyeRpVhp7sFVQcJHsBAdnwC2eAOOACa1/D+raratDZ6tLBNqjuXuUt3UR26MCUAB5YfLjuep6V1GpaFBdtHL5MbvDJ5kYYfcfGNy+h5NcBf+Fk0+SS41K3kv7e0hlu5QRumvbpgRkqvovyqOg3cdKnVGDTW56RBqcT4Ev7tv0q6rq4ypBHsa8gbxHfeHdIjtHK3kunWwN7JIkz4l4byvMAIBCsBk57V1t9rH9l6R9udJFkKqEgB+Z5GwFT6kkCjmfUpVGtztKK4ew8bNPo+lXsiuh1GUQCPh/Lk+bcpPfBRhmtsa3IwTbJCd4ymCPmHqPUU+ZF+0Ru0hIUZJwK5Z/FVu1hLepqNvJbRHDyW7CQA9Nvy55yQMdaii1hL6ylug1wUh3b1liZGBXqNrAGjmQnUXQ6OfUYYuFO9vRa5nxTqWtJos9xokEFxdxAOltMG2uo6gYIJbHSuPfV9auTdzWytCNZ0wT6bGlxvZJEGSoyAFZo2B4yNy5zWp4b/AOQ3KukrqLabLbhpEvjMTHPu6L5uWyRnIHHA9aV2RKTZgy6vdSXFtq76DcTWWpKsF+lr/pNvcRngSDGGV1PBVlGVyOoFdd4c8FPFqn9oahcR3TwtL9nkWHy2AkbcxY5JdjwM8ABRgZya3tI8N29hJcSRoYluZTM8QY7d56kDtnqcdTk1vqoVQAAAOgFNIqMb7iIiooVRgDoKdRRVGwUUUUAFFFFAC0UUUAFFFFABRRRQAUUUUAFBoooASilooASilooASilooASo5YI51xKob09qlooA5XVfAmk6ncGeWDMrPG7kMV3lCCu4A4bGB1B46YqjrfhV9U1K2n1GaZbW0BeKKCZoj5xPEm9SDwMgD/aJ9K7iilYzcE9jyzSvDV/ppsrTzDJZ2WqXFzE7y72aJ1YqGz1IZ2/KqLeD9TuNP1jTtywQxW01ppMhbOElYuQcdABiP6LXsNFKwvZvueT2Phq9uIdVGoWQja9tI4St4Y2RnXdgeXEFGxcgA53fTArb8LeHLzTYLlZG3JNIrJbrPJLHAAoBCmQk4JGcdK72ijlD2d92chpngLTrC8S4HmnySTbwvMzx22eoiU8Jn26DgYHFdRDaxQf6tcH1PU1PRTsi1FISiloplCUUtFACUUtFACUUtFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQB//Z';
 
+/* Preenche TC/Aditivo, tipo e ano da capa a partir do TC e da parcela escolhidos. */
+function _capaTermoTexto(tcObj) {
+  if (!tcObj) return '';
+  const pref = n => /^\s*tc/i.test(String(n)) ? String(n).trim() : 'TC-' + String(n).trim();
+  if (tcObj.tcPaiId) {
+    const pai = (state.tcs || []).find(p => String(p.id) === String(tcObj.tcPaiId));
+    const n = parseInt(tcObj.numero, 10);
+    return (pai ? pref(pai.numero) : 'TC-___') + '/ ' + (isNaN(n) ? tcObj.numero : n + 'º') + ' Aditivo';
+  }
+  return pref(tcObj.numero);
+}
+function preencherCapa(comAlerta) {
+  const selTc = document.getElementById('capa-tc'), selPar = document.getElementById('capa-parcela');
+  if (!selTc || !selPar) return;
+  if (!selPar.value && state.parcelaSelecionada) selPar.value = String(state.parcelaSelecionada);
+  const { tcId, parcela, pv, reuniaoDate } = _resolverDadosParcela('capa');
+  const marcar = el => { el.style.borderColor = 'rgba(56,217,169,0.5)'; el.style.color = 'var(--accent2)'; };
+  let preencheu = false;
+  const tcObj = (state.tcs || []).find(t => String(t.id) === String(tcId));
+  if (tcObj) {
+    const el = document.getElementById('capa-termo'); el.value = _capaTermoTexto(tcObj); marcar(el); preencheu = true;
+  } else if (comAlerta) { alert('Nenhum TC ativo encontrado. Ative um TC na aba Termos de Compromisso.'); }
+  if (pv) {
+    const ordem = [['custeio','Custeio'],['capital','Capital'],['alem','Além dos Muros'],['obras','Obras'],['capina','Capina']];
+    const achou = ordem.find(([k]) => parseMoney(pv[k] || '0') > 0);
+    if (achou) { const el = document.getElementById('capa-tipo'); el.value = achou[1]; marcar(el); }
+    const ano = reuniaoDate ? reuniaoDate.getFullYear() : (pv.mesAnoInicio ? parseInt(pv.mesAnoInicio.split('-')[0], 10) : '');
+    if (ano) { const el = document.getElementById('capa-ano'); el.value = ano; marcar(el); }
+  } else if (comAlerta && parcela) {
+    alert('⚠ Nenhuma distribuição de parcela cadastrada para esta combinação TC + Parcela.\n\nCadastre os valores em "📊 Parcelas" no card do TC.');
+  }
+  const ano = document.getElementById('capa-ano');
+  if (!ano.value) ano.value = new Date().getFullYear();
+  const badge = document.getElementById('capa-autofill-badge'); if (badge && preencheu) badge.style.display = 'flex';
+  if (parcela || tcObj) gerarCapa();
+}
+
+/* Capa no mesmo layout do modelo (A4, Calibri negrito 36/26/24 pt, posições em pt). */
 function gerarCapa() {
-  const parcela   = document.getElementById('capa-parcela').value;
-  const termo     = document.getElementById('capa-termo').value  || '___________________________';
-  const tipo      = document.getElementById('capa-tipo').value;
-  const ano       = document.getElementById('capa-ano').value    || new Date().getFullYear();
+  const parVal  = document.getElementById('capa-parcela').value;
+  const ordMap  = {'01':'1ª','02':'2ª','03':'3ª','04':'4ª','05':'5ª'};
+  const parTxt  = parVal === 'U' ? 'PARCELA ÚNICA' : parVal ? (ordMap[parVal] || parVal) + ' PARCELA' : '___ PARCELA';
+  const esc     = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const termo   = esc(document.getElementById('capa-termo').value || '___________________________');
+  const tipo    = esc(document.getElementById('capa-tipo').value);
+  const ano     = esc(document.getElementById('capa-ano').value || new Date().getFullYear());
+  const ln = (top, h, fs, txt) =>
+    `<div class="capa-ln" style="position:absolute;left:0;width:100%;top:${(top - 2.5).toFixed(1)}pt;height:${h}pt;line-height:${h}pt;font-size:${fs}pt;font-weight:bold;text-align:center;white-space:nowrap;overflow:visible">${txt}</div>`;
 
   const html = `
-    <div id="capa-print-content" style="
-      font-family:'Times New Roman',serif;
-      background:#fff;color:#000;
-      width:100%;min-height:297mm;
-      padding:30mm 25mm 20mm 30mm;
-      box-sizing:border-box;
-      display:flex;flex-direction:column;
-      align-items:center;justify-content:space-between;
-      text-align:center;">
-
-      <div style="display:flex;flex-direction:column;align-items:center;width:100%">
-        <img src="${_PMC_LOGO}" style="height:130px;object-fit:contain" alt="Logo Escola">
-
-        <div style="margin-top:60px">
-          <p style="font-size:22pt;font-weight:bold;letter-spacing:1px;line-height:1.3;margin:0">CAIXA ESCOLAR</p>
-          <p style="font-size:22pt;font-weight:bold;letter-spacing:1px;line-height:1.4;margin:8px 0 0 0">ALBERTINA ALVES NASCIMENTO</p>
-        </div>
-
-        <div style="margin-top:80px">
-          <p style="font-size:24pt;font-weight:bold;line-height:1.3;margin:0">PRESTAÇÃO DE CONTAS</p>
-          <p style="font-size:24pt;font-weight:bold;line-height:1.3;margin:10px 0 0 0">${parcela.toUpperCase()} PARCELA</p>
-          <p style="font-size:14pt;font-weight:bold;margin:14px 0 0 0">(${termo})</p>
-          <p style="font-size:20pt;font-weight:bold;margin:14px 0 0 0">${tipo}</p>
-        </div>
-      </div>
-
-      <div style="padding-top:80px;text-align:center">
-        <p style="font-size:14pt;font-weight:bold;letter-spacing:0.5px;margin:0">PREFEITURA DE CONTAGEM</p>
-        <p style="font-size:26pt;font-weight:bold;margin:10px 0 0 0">${ano}</p>
-      </div>
+    <div id="capa-print-content" style="position:relative;width:210mm;height:296mm;overflow:hidden;background:#fff;color:#000;box-sizing:border-box;font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif">
+      <img src="${_PMC_LOGO}" alt="Logo Escola" style="position:absolute;left:193pt;top:11pt;height:188pt">
+      ${ln(231, 36, 36, 'CAIXA ESCOLAR')}
+      ${ln(291.7, 36, 36, esc(CAIXA_ESCOLAR))}
+      ${ln(412.8, 36, 36, 'PRESTAÇÃO DE CONTAS')}
+      ${ln(475.3, 36, 36, parTxt)}
+      ${ln(535.6, 26, 26, '(' + termo + ')')}
+      ${ln(586.3, 36, 36, tipo)}
+      ${ln(694.7, 24, 24, 'PREFEITURA DE CONTAGEM')}
+      ${ln(743, 36, 36, ano)}
     </div>`;
 
-  document.getElementById('prev-capa').innerHTML = html;
+  const box = document.getElementById('prev-capa');
+  const esc_ = 0.62;  // escala só da pré-visualização
+  box.innerHTML = `<div style="width:calc(210mm * ${esc_});height:calc(296mm * ${esc_});margin:0 auto"><div style="transform:scale(${esc_});transform-origin:top left">${html}</div></div>`;
+  box.style.minHeight = '0';
+  // se a fonte do sistema for mais larga que o Calibri, reduz a linha até caber na página
+  box.querySelectorAll('.capa-ln').forEach(el => {
+    let fs = parseFloat(el.style.fontSize);
+    const pagina = el.parentElement.offsetWidth - 40;
+    el.style.display = 'inline-block'; el.style.width = 'auto'; el.style.left = '50%'; el.style.transform = 'translateX(-50%)';
+    while (el.scrollWidth > pagina && fs > 12) { fs -= 0.5; el.style.fontSize = fs + 'pt'; }
+  });
 }
 
 function imprimirCapa() {
@@ -12483,9 +12577,9 @@ function imprimirCapa() {
   if (!content) { alert('Gere a capa primeiro.'); return; }
   const w = window.open('', '', 'width=900,height=750');
   w.document.write(`<html><head><title>Capa</title><style>
-    * {margin:0;padding:0;box-sizing:border-box}
-    body {background:#fff}
-    @media print {@page {size:A4;margin:0} body {margin:0}}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#fff}
+    @page{size:A4;margin:0}
   </style></head><body>${content.outerHTML}</body></html>`);
   w.document.close();
   setTimeout(() => w.print(), 400);
@@ -14079,8 +14173,8 @@ function _resolverDadosParcela(anexo) {
   const parNomesOrd = {'01':'1ª','02':'2ª','03':'3ª','04':'4ª','05':'5ª','U':'Única'};
 
   // Mapeamento de IDs de select por anexo
-  const tcSelMap  = { anx1:'anx1-tc', anx2:'anx2-tc', anx3:'anx3-tc', anx4:'anx4-tc', anx5:'anx5-tc', anx6:'anx6-tc', anx8:'anx8-tc' };
-  const parSelMap = { anx1:'anx1-parcela-auto', anx2:'anx2-parcela', anx3:'rel-parcela', anx4:'anx4-parcela', anx5:'anx5-parcela', anx6:'anx6-parcela', anx8:'anx8-parcela' };
+  const tcSelMap  = { anx1:'anx1-tc', anx2:'anx2-tc', anx3:'anx3-tc', anx4:'anx4-tc', anx5:'anx5-tc', anx6:'anx6-tc', anx8:'anx8-tc', capa:'capa-tc' };
+  const parSelMap = { anx1:'anx1-parcela-auto', anx2:'anx2-parcela', anx3:'rel-parcela', anx4:'anx4-parcela', anx5:'anx5-parcela', anx6:'anx6-parcela', anx8:'anx8-parcela', capa:'capa-parcela' };
 
   const selTc  = document.getElementById(tcSelMap[anexo]);
   const selPar = document.getElementById(parSelMap[anexo]);
