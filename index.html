@@ -4569,7 +4569,10 @@ async function init() {
       id: r.id, tcId: r.tc_id, parcela: r.parcela,
       custeio: r.custeio || &#x27;0,00&#x27;, capital: r.capital || &#x27;0,00&#x27;,
       alem: r.alem_muros || &#x27;0,00&#x27;, obras: r.obras || &#x27;0,00&#x27;,
-      mesAnoInicio: r.mes_ano_inicio || &#x27;&#x27;, dataTermino: r.data_termino || &#x27;&#x27;
+      capina: r.capina || '0,00', rendimentos: r.rendimentos || '0,00',
+      mesAnoInicio: r.mes_ano_inicio || '', dataCredito: r.data_credito || '',
+      dataLimite: r.data_limite || '', dataTermino: r.data_termino || '',
+      vinculoTcId: r.vinculo_tc_id || null
     }));
 
     preencherSeletorTC();
@@ -4749,10 +4752,21 @@ function preencherCamposAutomaticos() {
   }
 
   // Valor creditado (da parcela)
-  let valorCreditado = &#x27;&#x27;;
-  if (pv) {
-    const total = parseMoney(pv.custeio) + parseMoney(pv.capital) + parseMoney(pv.alem) + parseMoney(pv.obras) + parseMoney(pv.capina||'0,00') + parseMoney(pv.rendimentos||'0,00');
+  let valorCreditado = '';
+  if (pv &amp;&amp; tc) {
+    // soma das categorias creditadas (rendimentos não são crédito); inclui a parcela vinculada, se houver
+    const soma = r =&gt; parseMoney(r.custeio) + parseMoney(r.capital) + parseMoney(r.alem) + parseMoney(r.obras) + parseMoney(r.capina || '0,00');
+    let total = soma(pv);
+    const parceiro = state.parcelaValores.find(v =&gt; v !== pv &amp;&amp; v.parcela === pv.parcela &amp;&amp; (
+      (pv.vinculoTcId &amp;&amp; String(v.tcId) === String(pv.vinculoTcId)) ||
+      (v.vinculoTcId &amp;&amp; String(v.vinculoTcId) === String(tc.id))));
+    if (parceiro) total += soma(parceiro);
     if (total &gt; 0) valorCreditado = fmtMoneyStr(total);
+  }
+  // Data de crédito real, quando cadastrada na distribuição por parcela
+  if (pv &amp;&amp; pv.dataCredito) {
+    const [y, m, dd] = String(pv.dataCredito).slice(0, 10).split('-');
+    if (y &amp;&amp; m &amp;&amp; dd) dataCredito = `${dd}/${m}/${y}`;
   }
 
   // Atualiza campos Anx2
@@ -4773,10 +4787,14 @@ function preencherCamposAutomaticos() {
   document.getElementById(&#x27;dash-periodo&#x27;).textContent = periodoExec || &#x27;—&#x27;;
 }
 
+// Preenche se vazio OU se o valor atual foi colocado automaticamente (não editado à mão).
+// Assim, ao trocar de TC/parcela os campos acompanham; o que você digitar é preservado.
 function setIfEmpty(id, val) {
   const el = document.getElementById(id);
-  if (el &amp;&amp; !el.value &amp;&amp; val) el.value = val;
+  if (!el || !val) return;
+  if (!el.value || el.dataset.auto === '1') { el.value = val; el.dataset.auto = '1'; }
 }
+document.addEventListener('input', e =&gt; { if (e.target &amp;&amp; e.target.dataset) e.target.dataset.auto = '0'; });
 
 // ==================== DASHBOARD ====================
 function atualizarDashboard() {
