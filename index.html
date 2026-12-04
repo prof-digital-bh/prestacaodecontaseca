@@ -1948,6 +1948,9 @@
       <div class="nav-item" onclick="showSection('gerador')">
         <span class="nav-icon">🗂</span> Gerador de Documentos
       </div>
+      <div class="nav-item" onclick="showSection('relatorios')">
+        <span class="nav-icon">📊</span> Relatórios
+      </div>
       <div class="nav-item" onclick="showSection('links')">
         <span class="nav-icon">🔗</span> Links Rápidos
       </div>
@@ -2685,6 +2688,36 @@
           </table>
         </div>
       </div>
+    </section>
+
+    <!-- RELATÓRIOS (Decreto 1.134/2024 · Manual SEDUC/FUNEC) -->
+    <section class="section" id="section-relatorios">
+      <style>
+        .rpt-gt{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);font-weight:700;margin:20px 0 10px}
+        .rpt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+        .rpt-card{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+        .rpt-ic{font-size:20px}.rpt-tt{font-size:13px;font-weight:600;color:var(--text);line-height:1.35}
+        .rpt-ds{font-size:11.5px;color:var(--text-muted);line-height:1.45}
+        .rpt-rf{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);margin-bottom:6px}
+      </style>
+      <div class="page-header">
+        <div>
+          <div class="page-title">Relatórios</div>
+          <div class="page-subtitle">Documentos de prestação de contas gerados com os dados do sistema — Decreto nº 1.134/2024 · Manual SEDUC/FUNEC</div>
+        </div>
+      </div>
+      <div class="card mb-16" style="padding:14px 18px">
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:10px">Filtros (valem para o relatório que você gerar)</div>
+        <div class="form-grid form-grid-3">
+          <div class="field"><label>Termo de Compromisso</label><select id="rpt-tc"></select></div>
+          <div class="field"><label>Parcela</label><select id="rpt-par"></select></div>
+          <div class="field"><label>Categoria</label><select id="rpt-tipo"></select></div>
+          <div class="field"><label>Ano</label><select id="rpt-ano"></select></div>
+          <div class="field"><label>Data da notificação <span style="font-weight:400;color:var(--text-dim)">(só p/ resposta à diligência)</span></label><input type="date" id="rpt-aux"></div>
+        </div>
+      </div>
+      <div id="rpt-catalogo"></div>
+      <div id="rpt-out" style="margin-top:22px"></div>
     </section>
 
     <!-- GERAR DOCUMENTO -->
@@ -4828,26 +4861,24 @@ function showPage(id) {
 }
 
 // ==================== AÇÕES MDE (ANX2) ====================
+let acaoChave = &#x27;&#x27;;
 function inicializarAcoes() {
-  if (acaoRows.length === 0) popularAcoesDeSpesas();
+  // Recarrega automaticamente ao trocar de TC/parcela; mantém as edições na mesma parcela
+  const chave = (state.tcSelecionado ? state.tcSelecionado.id : &#x27;&#x27;) + &#x27;|&#x27; + state.parcelaSelecionada;
+  if (acaoRows.length === 0 || acaoChave !== chave) popularAcoesDeSpesas(true);
   renderAcoes();
 }
 
-function popularAcoesDeSpesas() {
-  const desps = getDespesasDaParcela();
-  if (!desps.length) return;
+function popularAcoesDeSpesas(silencioso) {
+  if (silencioso !== true &amp;&amp; acaoRows.length &amp;&amp; !confirm(&#x27;Substituir as ações atuais pelas despesas lançadas nesta parcela? As edições feitas serão perdidas.&#x27;)) return;
+  acaoChave = (state.tcSelecionado ? state.tcSelecionado.id : &#x27;&#x27;) + &#x27;|&#x27; + state.parcelaSelecionada;
   const periodo = document.getElementById(&#x27;anx2-periodo&#x27;).value || &#x27;JAN//2026 A MAR//2026&#x27;;
 
-  // Agrupa por tipo
-  const grupos = {};
-  desps.forEach(d =&gt; {
-    const key = tipoAcaoLabel(d.tipo);
-    if (!grupos[key]) grupos[key] = 0;
-    grupos[key] += parseMoney(d.valor);
-  });
-
-  acaoRows = Object.entries(grupos).map(([acao, valor]) =&gt; ({
-    acao, periodo, valor: fmtMoneyStr(valor)
+  // Uma linha por despesa lançada, com o valor de cada uma (tudo editável na tabela)
+  acaoRows = getDespesasDaParcela().map(d =&gt; ({
+    acao: ((d.descricao || &#x27;&#x27;).trim() || tipoAcaoLabel(d.tipo)) + (d.credor ? &#x27; — &#x27; + d.credor : &#x27;&#x27;),
+    periodo,
+    valor: fmtMoneyStr(parseMoney(d.valor))
   }));
   renderAcoes();
 }
@@ -7542,6 +7573,7 @@ function showSection(id) {
   }
   if (id === 'checklist') { populateChecklistTCFilter(); refreshChecklist(); }
   if (id === 'relatorio') renderAnexo3();
+  if (id === 'relatorios') rptInit();
   if (id === 'dashboard') renderDashboard();
   if (id === 'alertas') renderAlertas();
   if (id === 'anexos') { popularAnx6ComCapital(); popularTodosAnexosTCSelects(); }
@@ -16387,7 +16419,8 @@ const BP_SECOES=[
   ['Extrato CEF','extratocef','banco extrato conta caixa'],['Checklist','checklist','pendências documentos'],
   ['Gerador de Documentos','gerador','anexos ata oficio imprimir'],['Links Rápidos','links','sites atalhos'],
   ['Paginação de Prestações','paginacao','paginar numerar paginas'],['FNDE / PDDE','federal','verba federal pdde'],
-  ['Fornecedores','fornecedores','cnpj credor cadastro']
+  ['Fornecedores','fornecedores','cnpj credor cadastro'],
+  ['Relatórios','relatorios','relatório conciliação auditoria prazos devolução saldo ofício diligência']
 ];
 let _bpSel=0,_bpItens=[];
 function _bpMonta(){
@@ -16451,6 +16484,200 @@ function filtrarDespesasTexto(){
 }
 const _renderDespesasOrig=window.renderDespesas;
 window.renderDespesas=function(){ const i=document.getElementById('desp-busca'); if(i&&i.value) return filtrarDespesasTexto(); return _renderDespesasOrig.apply(this,arguments); };
+</script>
+<script>
+/* ===== ABA RELATÓRIOS — Decreto 1.134/2024 · Manual SEDUC/FUNEC ===== */
+(function(){
+const TP=['CUSTEIO','CAPITAL','ALEM_MUROS','OBRAS','CAPINA'];
+const $=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DT=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+'T00:00:00');return isNaN(d)?null:d;};
+const F=d=>d?d.toLocaleDateString('pt-BR'):'—';
+const ADD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const PM=v=>parseMoney(v), dig=s=>String(s||'').replace(/\D/g,'');
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const tcObj=id=>(state.tcs||[]).find(t=>String(t.id)===String(id));
+const tcL=id=>{const t=tcObj(id);return t?(t.tcPaiId?'Aditivo ':'TC ')+t.numero:'—';};
+const H=x=>({t:'h',x}),P=x=>({t:'p',x}),A=(l,x)=>({t:'a',l,x});
+const T=(head,rows,o)=>Object.assign({t:'t',head,rows,r:[]},o||{}), KV=rows=>T(null,rows,{kv:1});
+const pct=(g,k)=>k?Math.round(g/k*100)+'%':'—';
+const ctx=()=>{const g=i=>document.getElementById(i).value;return{tc:g('rpt-tc'),par:g('rpt-par'),tipo:g('rpt-tipo'),ano:g('rpt-ano'),aux:g('rpt-aux')};};
+const tcs=c=>(state.tcs||[]).filter(t=>!c.tc||String(t.id)===c.tc);
+const dsp=c=>(state.despesas||[]).filter(d=>(!c.tc||String(d.tcVinculo)===c.tc)&&(!c.par||d.parcela===c.par)&&(!c.tipo||d.tipo===c.tipo)&&(!c.ano||String(d.nfData||'').slice(0,4)===c.ano)).sort((a,b)=>String(a.nfData||'').localeCompare(String(b.nfData||'')));
+const gasto=(t,p,tp)=>sum((state.despesas||[]).filter(d=>String(d.tcVinculo)===String(t)&&(!p||d.parcela===p)&&(!tp||d.tipo===tp)),d=>PM(d.valor));
+const pvs=t=>(state.parcelaValores||[]).filter(v=>String(v.tcId)===String(t)).sort((a,b)=>PARCELA_ORDER.indexOf(a.parcela)-PARCELA_ORDER.indexOf(b.parcela));
+const ST={sim:'✔ Sim',nao:'<b style="color:#b91c1c">✖ Pendente</b>',na:'N/A'};
+const DOCS=[['Orçamentos (mín. 3)','orcamentos'],['Certidões','certidoes'],['Cartão CNPJ / CNAE','cartaoCnpj'],['Comprov. pagamento','comprovantePgto'],['Contrato / NF','contratoNf'],['Justificativa','justificativa']];
+const dl=d=>E(d.credor)+' — NF '+E(d.nfNum||'s/n')+' ('+tcL(d.tcVinculo)+', parc. '+(d.parcela||'—')+', '+tipoLabel(d.tipo)+', '+$(PM(d.valor))+')';
+const pend=c=>{const o=[];dsp(c).forEach(d=>{DOCS.forEach(([n,k])=>{if(d[k]==='nao')o.push([d,n]);});if(!d.nfNum)o.push([d,'Nota fiscal sem número']);});return o;};
+const ensureCef=async()=>{if(!cefLoaded)await cefCarregarDados();return cefLoaded;};
+const esp=(tp,tit,nota,cols,fn)=>c=>{const L=dsp(Object.assign({},c,{tipo:tp}));let t=0;
+  const rows=L.map((d,i)=>{t+=PM(d.valor);return [i+1,...fn(d)];});
+  return [H(tit),P(nota),T(['#',...cols],rows,{r:[cols.length],foot:['Total',...Array(cols.length-1).fill(''),$(t)]})];};
+
+const R={
+exec:{g:0,i:'📊',n:'Demonstrativo de Execução Físico-Financeira',d:'Receita (creditado + rendimentos + saldo reprogramado) × despesa, por parcela e categoria.',ref:'Anexo III · Art. 12',cf:1,f:c=>{
+  const rows=[];let K=0,G=0;const ps=c.par?[c.par]:PARCELA_ORDER;
+  tcs(c).forEach(tc=>ps.forEach(p=>TP.forEach(tp=>{if(c.tipo&&c.tipo!==tp)return;
+    const cr=getCreditoReal(tc.id,p,tp),g=gasto(tc.id,p,tp);if((!cr||!cr.credito)&&!g)return;const k=cr?cr.credito:0;K+=k;G+=g;
+    rows.push([tcL(tc.id),p,tipoLabel(tp),$(cr?cr.base:0),$(cr?cr.rendimentos:0),$(cr?cr.saldoAnterior:0),$(k),$(g),$(k-g),pct(g,k)]);})));
+  return [H('Demonstrativo de Execução Físico-Financeira'),P('Receita × despesa realizada por parcela e categoria. Rendimentos de aplicação são receita do TC (Art. 12, Decreto nº 1.134/2024) e, no sistema, compõem apenas o Custeio.'),
+    T(['TC','Parc.','Categoria','Creditado','Rendimentos','Saldo anterior','Receita total','Despesas','Saldo','% exec.'],rows,{r:[3,4,5,6,7,8,9],foot:['Total','','','','','',$(K),$(G),$(K-G),pct(G,K)]}),
+    rows.length?P('Selecionando "Todos os TCs", TC e aditivo vinculados podem aparecer em linhas separadas.'):A('w','Nenhuma parcela configurada nem despesa lançada para o filtro.')];}},
+pagtos:{g:0,i:'🧾',n:'Relação de Pagamentos',d:'Todos os pagamentos com credor, CNPJ, NF, modalidade e valor, com subtotal por categoria.',ref:'Anexo III · Art. 13',f:c=>{
+  const L=dsp(c),by={};let tot=0;
+  const rows=L.map((d,i)=>{const v=PM(d.valor);tot+=v;by[d.tipo]=(by[d.tipo]||0)+v;return [i+1,F(DT(d.nfData)),E(d.credor),E(d.cnpj||'—'),E(d.nfNum||'—'),tipoLabel(d.tipo),E(d.modalidadePgto||'—'),$(v)];});
+  const b=[H('Relação de Pagamentos'),P('Pagamentos da prestação de contas, em ordem cronológica da nota fiscal.'),
+    T(['#','Data NF','Credor','CNPJ/CPF','NF','Categoria','Pagamento','Valor'],rows,{r:[7],foot:['Total','','','','','','',$(tot)]}),
+    H('Subtotal por categoria'),T(['Categoria','Total'],Object.entries(by).map(([k,v])=>[tipoLabel(k),$(v)]),{r:[1]})];
+  if(L.some(d=>d.modalidadePgto==='ESPECIE'))b.push(A('e','Há pagamento em ESPÉCIE, vedado pelo Art. 13 do Decreto nº 1.134/2024.'));return b;}},
+conform:{g:1,i:'✅',n:'Conformidade Documental por Despesa',d:'Matriz despesa × documento (orçamentos, certidões, CNPJ/CNAE, comprovante, contrato, justificativa).',ref:'Manual SEDUC/FUNEC · Arts. 17 e 19',f:c=>{
+  const L=dsp(c);let ok=0,pe=0;
+  const rows=L.map(d=>[E(d.credor)+'<br><small>NF '+E(d.nfNum||'s/n')+' · '+tcL(d.tcVinculo)+' · parc. '+(d.parcela||'—')+' · '+$(PM(d.valor))+'</small>',...DOCS.map(([n,k])=>{if(d[k]==='sim')ok++;if(d[k]==='nao')pe++;return ST[d[k]]||'—';})]);
+  return [H('Conformidade Documental por Despesa'),KV([['Despesas analisadas',L.length],['Documentos conferidos (OK)',ok],['Documentos pendentes',pe]]),
+    T(['Despesa',...DOCS.map(x=>x[0])],rows),P('"—" = situação ainda não informada no lançamento. Certidões são dispensadas em compras com entrega única de até 30 dias, sem obrigações futuras (Art. 19, §1º).')];}},
+auditoria:{g:1,i:'🛡',n:'Pré-análise de Conformidade ao Decreto',d:'Varredura automática: espécie, vigência, limites, fracionamento, duplicidade, saldo e documentos.',ref:'Decreto 1.134/2024',f:c=>{
+  const L=dsp(c),I=[],seen={},add=(s,d,t,f)=>I.push([s,d,t,f]),lim=d=>d.tipo==='OBRAS'?100000:50000;
+  L.forEach(d=>{const t=tcObj(d.tcVinculo),v=PM(d.valor),r=dl(d),nd=DT(d.nfData);
+    if(d.modalidadePgto==='ESPECIE')add(0,r,'Pagamento em espécie.','Art. 13');else if(!d.modalidadePgto)add(1,r,'Modalidade de pagamento não informada.','Art. 13');
+    if(!d.nfNum)add(1,r,'Nota fiscal sem número.','Manual SEDUC/FUNEC');
+    if(t&&nd){const i=DT(t.inicio),f=DT(t.fim);if(i&&nd<i)add(0,r,'NF anterior ao início da vigência do TC ('+F(i)+').','Vedações — despesa antes da celebração');if(f&&nd>f)add(0,r,'NF posterior ao término da vigência do TC ('+F(f)+').','Vedações — despesa após o término');}
+    if(!d.cnpj)add(1,r,'Fornecedor sem CNPJ/CPF informado.','Art. 19');
+    if(v>lim(d))add(1,r,'Valor acima de '+$(lim(d))+': confirmar procedimento competitivo.','Art. 17, I');
+    if(d.orcamentos==='nao')add(1,r,'Orçamentos (mín. 3) pendentes.','Art. 17, I');
+    if(d.certidoes==='nao')add(1,r,'Certidões do fornecedor pendentes.','Art. 19');
+    if(d.cartaoCnpj==='nao')add(1,r,'Cartão CNPJ (CNAE compatível) pendente.','Art. 19, §2º');
+    if(d.comprovantePgto==='nao')add(1,r,'Comprovante de pagamento pendente.','Manual SEDUC/FUNEC');
+    if(d.tipo==='CAPITAL'&&!d.confirmacaoPatrimonio)add(1,r,'Bem de capital sem confirmação de incorporação patrimonial / Termo de Doação (Anexo VI).','Manual SEDUC/FUNEC');
+    if(d.cnpj&&d.nfNum){const k=dig(d.cnpj)+'|'+d.nfNum;if(seen[k])add(0,r,'Possível duplicidade: mesma NF e CNPJ já lançados.','Controle interno');seen[k]=1;}});
+  const g={};L.forEach(d=>{const k=d.tcVinculo+'|'+(dig(d.cnpj)||d.credor)+'|'+d.tipo;(g[k]=g[k]||[]).push(d);});
+  Object.values(g).forEach(a=>{const s=sum(a,d=>PM(d.valor));if(a.length>1&&s>lim(a[0]))add(1,E(a[0].credor)+' — '+tcL(a[0].tcVinculo)+' — '+tipoLabel(a[0].tipo),a.length+' lançamentos somam '+$(s)+' (acima do limite de dispensa): verificar fracionamento.','Art. 17, §2º');});
+  const ks={};L.forEach(d=>{ks[d.tcVinculo+'|'+d.parcela+'|'+d.tipo]=[d.tcVinculo,d.parcela,d.tipo];});
+  Object.values(ks).forEach(([t,p,tp])=>{const cr=getCreditoReal(t,p,tp),gs=gasto(t,p,tp),r=tcL(t)+' — parc. '+p+' — '+tipoLabel(tp);
+    if(!cr)add(1,r,'Despesas lançadas sem distribuição de valores configurada para a parcela.','Controle de saldo');
+    else if(gs>cr.credito+0.005)add(0,r,'Despesas ('+$(gs)+') superam o crédito disponível ('+$(cr.credito)+').','Uso dos recursos conforme o TC');});
+  I.sort((a,b)=>a[0]-b[0]);const nc=I.filter(x=>!x[0]).length;
+  return [H('Pré-análise de Conformidade — Decreto nº 1.134/2024'),P('Verificação automática dos lançamentos antes do envio à SEDUC/FUNEC, para sanear irregularidades antes da análise (prazo de 15 dias após notificação — Art. 29).'),
+    KV([['Despesas analisadas',L.length],['Apontamentos críticos',nc],['Apontamentos de atenção',I.length-nc]]),
+    I.length?T(['Gravidade','Referência','Apontamento','Fundamento'],I.map(x=>[x[0]?'<b style="color:#b45309">Atenção</b>':'<b style="color:#b91c1c">Crítico</b>',x[1],x[2],x[3]])):A('s','Nenhum apontamento automático para o filtro selecionado.'),
+    P('Esta varredura usa apenas o que está lançado no sistema; não substitui a análise documental física.')];}},
+fornec:{g:1,i:'🏢',n:'Demonstrativo por Fornecedor / Fracionamento',d:'Total pago por fornecedor e categoria, com alerta de limite de dispensa.',ref:'Art. 17, §2º',f:c=>{
+  const g={};dsp(c).forEach(d=>{const k=dig(d.cnpj)||d.credor,o=g[k]=g[k]||{n:d.credor,c:d.cnpj||'—',q:0,t:{},s:0},v=PM(d.valor);o.q++;o.t[d.tipo]=(o.t[d.tipo]||0)+v;o.s+=v;});
+  const L=Object.values(g).sort((a,b)=>b.s-a.s),tot=sum(L,o=>o.s);
+  const rows=L.map(o=>{const ob=o.t.OBRAS||0,al=(o.s-ob>50000||ob>100000)?'⚠ Acima do limite de dispensa':(o.q>1?'Várias NFs — conferir objeto':'—');return [E(o.n),E(o.c),o.q,...TP.map(t=>$(o.t[t]||0)),$(o.s),al];});
+  return [H('Demonstrativo por Fornecedor'),P('Limites de dispensa de procedimento competitivo: R$ 50.000,00 (fornecimento/serviços) e R$ 100.000,00 (obras/reformas). É vedado fracionar despesas do mesmo objeto (Art. 17, §2º).'),
+    T(['Fornecedor','CNPJ','NFs','Custeio','Capital','Além Muros','Obras','Capina','Total','Observação'],rows,{r:[2,3,4,5,6,7,8],foot:['Total','',sum(L,o=>o.q),'','','','','',$(tot),'']})];}},
+conc:{g:2,i:'🏦',n:'Conciliação Bancária — Extrato CEF × Despesas',d:'Cruza débitos do extrato da conta com as despesas lançadas e aponta divergências.',ref:'Checklist · Extratos CC/FIC',cf:1,f:async c=>{
+  if(!await ensureCef()||!cefContas.length)return [A('w','Extrato CEF não carregado ou sem contas cadastradas.')];
+  const t=c.tc?tcObj(c.tc):null,i=t&&DT(t.inicio),f=t&&DT(t.fim);
+  const W=cefLanc.filter(l=>{const d=DT(l.data_mov);return d&&!(i&&d<i)&&!(f&&d>f)&&(!c.ano||String(l.data_mov).slice(0,4)===c.ano);});
+  const deb=W.filter(l=>l.tipo==='D'&&l.categoria!=='TAXA'),used=new Set(),ok=[],sd=[];
+  dsp(c).forEach(d=>{const v=PM(d.valor),dc=dig(d.cnpj).slice(0,8);
+    const m=s=>deb.find(l=>!used.has(l.id)&&Math.abs(Number(l.valor)-v)<0.005&&(!s||(dc&&dig(l.contraparte_doc).includes(dc))));
+    let l=m(true),q='Valor + CNPJ';if(!l){l=m(false);q='Somente valor';}
+    if(l){used.add(l.id);ok.push([F(DT(d.nfData)),E(d.credor),E(d.nfNum||'—'),$(v),F(DT(l.data_mov)),E(l.nr_doc||'—'),q]);}
+    else sd.push([F(DT(d.nfData)),E(d.credor),E(d.nfNum||'—'),tipoLabel(d.tipo),$(v)]);});
+  const sc=deb.filter(l=>!used.has(l.id));
+  const sal=cefContas.map(ct=>{const h=cefHistoricoCalculado(ct.id),u=h[h.length-1],ex=[...h].reverse().find(x=>x.saldo_extrato!=null);return [E(cefContaLabel(ct)),$(u?u.saldo_calculado:ct.saldo_inicial),ex?$(ex.saldo_extrato):'—'];});
+  const cr=sum(W.filter(l=>l.tipo==='C'),l=>Number(l.valor)||0);
+  return [H('Conciliação Bancária — Extrato CEF × Despesas'),P('Período: '+(t?F(i)+' a '+F(f):(c.ano||'todo o histórico'))+'. Pareamento por valor e CNPJ da contraparte; confira os itens marcados "Somente valor".'),
+    KV([['Créditos no período',$(cr)],['Débitos no período (exceto tarifas)',$(sum(deb,l=>Number(l.valor)||0))],['Despesas conciliadas',ok.length],['Despesas sem débito no extrato',sd.length],['Débitos do extrato sem despesa',sc.length]]),
+    H('Saldos por conta'),T(['Conta','Saldo calculado','Último saldo do extrato'],sal,{r:[1,2]}),
+    H('Despesas conciliadas'),T(['Data NF','Credor','NF','Valor','Data débito','Doc.','Critério'],ok,{r:[3]}),
+    H('Despesas sem débito correspondente no extrato'),T(['Data NF','Credor','NF','Categoria','Valor'],sd,{r:[4]}),
+    H('Débitos do extrato sem despesa lançada'),T(['Data','Histórico','Favorecido','Doc.','Valor','Categoria'],sc.map(l=>[F(DT(l.data_mov)),E(l.historico||''),E(l.contraparte_nome||'—'),E(l.nr_doc||'—'),$(Number(l.valor)||0),E(CEF_CAT_LABEL[l.categoria]||l.categoria||'—')]),{r:[4]})];}},
+rend:{g:2,i:'📈',n:'Rendimentos de Aplicação Financeira',d:'Rendimentos creditados no extrato por mês × rendimentos declarados nas parcelas.',ref:'Art. 10, §5º · Art. 12',cf:1,f:async c=>{
+  const L=(await ensureCef())?cefLanc.filter(l=>l.categoria==='RENDIMENTO'&&l.tipo==='C'&&(!c.ano||String(l.data_mov).slice(0,4)===c.ano)):[],m={};
+  L.forEach(l=>{const k=String(l.data_mov).slice(0,7);m[k]=(m[k]||0)+(Number(l.valor)||0);});
+  const tot=sum(Object.values(m),x=>x),decl=[];let td=0;
+  tcs(c).forEach(tc=>pvs(tc.id).forEach(v=>{const x=PM(v.rendimentos);if(x>0){td+=x;decl.push([tcL(tc.id),v.parcela,$(x)]);}}));
+  return [H('Rendimentos de Aplicação Financeira'),P('Recursos não utilizados devem ser aplicados em fundo de curto prazo de instituição financeira oficial (Art. 10, §5º). Rendimentos são receita do TC e constam no Anexo III (Art. 12).'),
+    T(['Mês','Rendimento creditado'],Object.keys(m).sort().map(k=>[k.slice(5)+'/'+k.slice(0,4),$(m[k])]),{r:[1],foot:['Total no extrato',$(tot)]}),
+    H('Rendimentos declarados nas parcelas'),T(['TC','Parcela','Rendimento declarado'],decl,{r:[2],foot:['Total declarado','',$(td)]}),
+    Math.abs(tot-td)>0.005?A('w','Diferença entre extrato e valores declarados: '+$(tot-td)+'. Verifique se há rendimento ainda não lançado na distribuição por parcela (ou de outro período/TC).'):A('s','Rendimentos do extrato e declarados nas parcelas conferem.')];}},
+prazos:{g:2,i:'⏰',n:'Cronograma de Parcelas e Prazos Legais',d:'Datas de crédito/limite por parcela e prazos de prestação parcial, final, devolução e aditivo.',ref:'Art. 14 · Art. 28',f:c=>{
+  const hoje=new Date();hoje.setHours(0,0,0,0);
+  const st=d=>{if(!d)return '—';const n=Math.round((d-hoje)/864e5);return F(d)+(n<0?' <b style="color:#b91c1c">(vencido há '+(-n)+' d)</b>':n<=15?' <b style="color:#b45309">(em '+n+' d)</b>':' ('+n+' d)');};
+  const b=[H('Cronograma de Parcelas e Prazos Legais'),P('Prestação parcial: até 30 dias antes da liberação da parcela seguinte (Art. 28, §1º). Prestação final e devolução de saldo: até 30 dias após o término da vigência (Art. 28, §2º e Art. 14, §único). Pedido de aditivo: 30 dias antes do término (Manual, Módulo III).')];
+  tcs(c).forEach(tc=>{const pv=pvs(tc.id),fim=DT(tc.fim);
+    b.push(H(tcL(tc.id)+' — vigência '+F(DT(tc.inicio))+' a '+F(fim)),
+      T(['Parcela','Situação','Crédito','Término execução','Data limite','Prestar contas até'],pv.map((v,i)=>{const dn=pv[i+1]&&DT(pv[i+1].dataCredito);return [v.parcela,sitLabel(getSituacao(tc.id,v.parcela)),F(DT(v.dataCredito)),F(DT(v.dataTermino)),F(DT(v.dataLimite)),dn?st(ADD(dn,-30)):(fim?st(ADD(fim,30)):'—')];})),
+      KV([['Pedido de aditivo até',fim?st(ADD(fim,-30)):'—'],['Prestação final e devolução de saldo até',fim?st(ADD(fim,30)):'—']]));});
+  return b;}},
+resumo:{g:0,i:'🗂',n:'Quadro Consolidado por TC / Aditivo',d:'Visão gerencial: valor, distribuído, gasto, saldo, % de execução e pendências de cada TC.',ref:'Gestão · Conselho Fiscal',f:c=>{
+  let a=0,b=0;const rows=tcs(c).map(tc=>{const dist=sum(pvs(tc.id),v=>getTotalDistribuido(tc.id,v.parcela)||0),ds=(state.despesas||[]).filter(d=>String(d.tcVinculo)===String(tc.id)),g=sum(ds,d=>PM(d.valor)),pe=sum(ds,d=>DOCS.filter(x=>d[x[1]]==='nao').length);a+=dist;b+=g;
+    return [tcL(tc.id),F(DT(tc.inicio))+' a '+F(DT(tc.fim)),$(PM(tc.valor)),$(dist),$(g),$(dist-g),pct(g,dist),ds.length,pe];});
+  return [H('Quadro Consolidado por Termo de Compromisso'),P('Posição de cada TC e aditivo para apreciação da Diretoria e do Conselho Fiscal.'),
+    T(['TC / Aditivo','Vigência','Valor do TC','Distribuído','Gasto','Saldo','% exec.','Despesas','Pend. doc.'],rows,{r:[2,3,4,5,6,7,8],foot:['Total','','',$(a),$(b),$(a-b),pct(b,a),'','']})];}},
+saldo:{g:0,i:'↩',n:'Encerramento do TC — Saldo e Devolução (GEA)',d:'Saldo remanescente por categoria + rendimentos a devolver ao Município e prazo.',ref:'Art. 14, §único · Art. 28, §2º',cf:1,f:async c=>{
+  await ensureCef();const rows=[],b=[H('Encerramento do TC — Saldo Remanescente e Devolução')];let dev=0;
+  tcs(c).forEach(tc=>{let s0=0;TP.forEach(tp=>{const d0=sum(pvs(tc.id),v=>getValorDistribuido(tc.id,v.parcela,tp)||0),g=gasto(tc.id,'',tp);if(!d0&&!g)return;s0+=d0-g;rows.push([tcL(tc.id),tipoLabel(tp),$(d0),$(g),$(d0-g)]);});
+    const rd=sum(pvs(tc.id),v=>PM(v.rendimentos));if(rd){rows.push([tcL(tc.id),'Rendimentos',$(rd),'—',$(rd)]);s0+=rd;}if(s0>0)dev+=s0;});
+  b.push(P('O saldo remanescente, incluindo rendimentos, deve ser restituído ao Município até 30 dias após o término da vigência, via GEA (Art. 14, §único). Antes do término, saldo de Custeio pode ser reprogramado para a parcela seguinte.'),
+    T(['TC','Categoria','Distribuído','Gasto','Saldo'],rows,{r:[2,3,4],foot:['Valor estimado a devolver','','','',$(dev)]}));
+  const k=tcs(c).map(tc=>[tcL(tc.id),DT(tc.fim)?F(ADD(DT(tc.fim),30)):'—']);b.push(T(['TC','Prazo para devolução e prestação final'],k));
+  if(cefLoaded&&cefContas.length)b.push(H('Saldo bancário atual'),T(['Conta','Saldo calculado'],cefContas.map(ct=>{const h=cefHistoricoCalculado(ct.id),u=h[h.length-1];return [E(cefContaLabel(ct)),$(u?u.saldo_calculado:ct.saldo_inicial)];}),{r:[1]}));
+  return b;}},
+capital:{g:3,i:'🖥',n:'Relação de Bens de Capital (Patrimônio)',d:'Bens adquiridos com recurso de Capital para o Termo de Doação e a incorporação patrimonial.',ref:'Anexo VI',f:esp('CAPITAL','Relação de Bens de Capital Adquiridos','Base para o Termo de Doação (Anexo VI) e para a incorporação patrimonial imediata ao inventário da unidade escolar.',['Bem / descrição','Fornecedor','NF / data','Incorporação patrimonial','Nº tombamento','Valor'],d=>[E(d.descricao||'—'),E(d.credor),E(d.nfNum||'—')+' / '+F(DT(d.nfData)),E(d.confirmacaoPatrimonio||'Pendente'),'__________',$(PM(d.valor))])},
+campo:{g:3,i:'🚌',n:'Relação de Trabalhos de Campo (Além dos Muros)',d:'Despesas Além dos Muros para instruir o Formulário de Trabalho de Campo.',ref:'Anexo VII',f:esp('ALEM_MUROS','Relação de Despesas — Além dos Muros','Cada atividade exige o Formulário Trabalho de Campo (Anexo VII): destino, data, nº de estudantes e objetivos pedagógicos.',['Data','Fornecedor','Descrição','Natureza','Valor'],d=>[F(DT(d.nfData)),E(d.credor),E(d.descricao||'—'),d.subtipo==='servicos'?'Serviços':'Materialidade',$(PM(d.valor))])},
+obras:{g:3,i:'🏗',n:'Relação de Obras e Reformas',d:'Despesas de obras/reformas e documentos exigidos (ART/RRT, medição, termo de recebimento).',ref:'Anexo VIII · Art. 17',f:esp('OBRAS','Relação de Obras, Reformas e Manutenção','Exigem aprovação prévia da SEDUC/FUNEC, ART/RRT, certidões, medição atestada pela Diretoria de Manutenção, guias de impostos e Termo de Recebimento Definitivo (Anexo VIII).',['Fornecedor','NF / data','Descrição','Certidões','Valor'],d=>[E(d.credor),E(d.nfNum||'—')+' / '+F(DT(d.nfData)),E(d.descricao||'—'),ST[d.certidoes]||'—',$(PM(d.valor))])},
+oficio:{g:3,i:'✉',n:'Ofício de Encaminhamento + Índice',d:'Ofício à SEDUC/FUNEC com índice dos anexos aplicáveis, situação e campo de folhas.',ref:'Art. 28',f:c=>{
+  const t=c.tc?tcObj(c.tc):null,ds=dsp(c),tps=new Set(ds.map(d=>d.tipo));
+  const S=k=>{const e=((window._docsObrigState||{})['doi_anx_'+k]||{}).estado;return e==='ok'?'✔ Conferido':e==='pendente'?'<b style="color:#b91c1c">⚠ Pendente</b>':'Não verificado';};
+  const AN=[['anx1','Anexo I','Certidão de Execução do Objeto'],['anx2','Anexo II','Ata do Conselho Fiscal — Deliberação'],['anx3','Anexo III','Relatório de Execução Físico-Financeiro'],['anx4','Anexo IV','Relação de Guias Pagas'],['anx5','Anexo V','Parecer do Conselho Fiscal'],tps.has('CAPITAL')&&['anx6','Anexo VI','Termo de Doação'],tps.has('ALEM_MUROS')&&['anx7','Anexo VII','Formulário Trabalho de Campo'],tps.has('OBRAS')&&['anx8','Anexo VIII','Termo de Recebimento Definitivo']].filter(Boolean);
+  const rows=[...AN.map(a=>[a[1]+' — '+a[2],S(a[0]),'____']),['Extrato da conta corrente do período','—','____'],['Extrato do fundo de investimento do período','—','____'],['Notas fiscais, comprovantes de pagamento e demais comprovantes das despesas','—','____']];
+  return [H('Ofício de Encaminhamento da Prestação de Contas'),
+    P('À Secretaria Municipal de Educação / FUNEC — Diretoria de Gestão de Parcerias<br><b>Assunto:</b> Prestação de contas'+(c.par?' da '+c.par+'ª parcela':'')+' — '+(t?tcL(t.id):'Termo(s) de Compromisso')+(t&&t.escola?' — '+E(t.escola):'')),
+    P('A Caixa Escolar '+E(typeof CAIXA_ESCOLAR!=='undefined'?CAIXA_ESCOLAR:'')+', CNPJ '+E(typeof CNPJ_CE!=='undefined'?CNPJ_CE:'')+', nos termos do Art. 28 do Decreto nº 1.134/2024, encaminha a prestação de contas referente a '+ds.length+' despesa(s), no valor total de <b>'+$(sum(ds,d=>PM(d.valor)))+'</b>, instruída com os documentos abaixo, e coloca-se à disposição para esclarecimentos.'),
+    T(['Documento','Situação','Folhas'],rows),P('Atenciosamente,')];}},
+diligencia:{g:3,i:'📨',n:'Resposta à Notificação / Diligência',d:'Modelo de resposta com pendências do sistema e prazo de 15 dias (informe a data da notificação).',ref:'Art. 29',f:c=>{
+  const n=DT(c.aux),pe=pend(c);
+  return [H('Resposta à Notificação da SEDUC/FUNEC'),KV([['Data da notificação',n?F(n):'(informe no campo "Data da notificação")'],['Prazo para sanear (15 dias — Art. 29)',n?F(ADD(n,15)):'—'],['Pendências documentais identificadas no sistema',pe.length]]),
+    P('A Caixa Escolar apresenta as providências e justificativas abaixo em atendimento à notificação, anexando os documentos complementares indicados.'),
+    T(['#','Despesa','Pendência','Providência / justificativa','Fls.'],pe.map((x,i)=>[i+1,dl(x[0]),x[1],'&nbsp;<br>&nbsp;','&nbsp;'])),
+    A('i','Ultrapassado o prazo sem regularização, pode ser aberta Tomada de Contas Especial (Art. 29).')];}},
+fed:{g:2,i:'🏛',n:'Verbas Federais (PDDE) — Posição por Programa',d:'Saldo reprogramado, entradas, despesas, rendimentos e saldo por programa e ano.',ref:'Art. 15 · Portaria 08/2024',cf:1,f:async c=>{
+  if(!fedLoaded)await fedCarregarDados();if(!fedLoaded||!fedContas.length)return [A('w','Dados de verbas federais não carregados ou sem programas cadastrados.')];
+  const rows=[];fedContas.forEach(ct=>fedAnosDisponiveis().forEach(a=>{if(c.ano&&String(a)!==c.ano)return;const s=fedCalcSaldo(ct.id,a);if(!s)return;const L=fedLancDe(ct.id,a);
+    rows.push([E(fedContaLabel(ct)),a,$(s.origem.custeio+s.origem.capital),$(sum(L.filter(l=>l.tipo==='entrada'),l=>Number(l.valor)||0)),$(sum(L.filter(l=>l.tipo==='despesa'),l=>Number(l.valor)||0)),$(sum(L.filter(l=>l.tipo==='rendimento'),l=>Number(l.valor)||0)),$(s.total)]);}));
+  return [H('Verbas Federais (FNDE / PDDE) — Posição por Programa'),P('Em caso de coincidência de fontes, recursos federais são usados primeiro (Art. 15).'),T(['Programa','Ano','Reprogramado','Entradas','Despesas','Rendimentos','Saldo'],rows,{r:[2,3,4,5,6]})];}}
+};
+const GR=['Prestação de contas','Controle e conformidade','Conciliação, prazos e verbas','Relações especiais e encaminhamento'];
+let cur=null;
+const sig=(n,r)=>'<div><div class="ln"></div><b>'+E(n)+'</b><br>'+r+'</div>';
+function paper(k,c,body){const x=R[k],g=n=>typeof window[n]!=='undefined'?'':'',cf=[typeof CF1!=='undefined'&&CF1,typeof CF2!=='undefined'&&CF2,typeof CF3!=='undefined'&&CF3].filter(Boolean);
+  const tcn=c.tc?tcL(c.tc):'Todos os TCs',fl=[tcn,c.par?'Parcela '+c.par:'',c.tipo?tipoLabel(c.tipo):'',c.ano||''].filter(Boolean).join(' · ');
+  return '<div class="rpt-paper"><div class="rh">'+(typeof _PMC_LOGO!=='undefined'?'<img src="'+_PMC_LOGO+'" alt="">':'')+'<div><b>PREFEITURA MUNICIPAL DE CONTAGEM</b><br>Secretaria Municipal de Educação<br>Caixa Escolar '+E(typeof CAIXA_ESCOLAR!=='undefined'?CAIXA_ESCOLAR:'')+' — CNPJ '+E(typeof CNPJ_CE!=='undefined'?CNPJ_CE:'')+'</div></div><div class="rf">'+E(fl)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+'</div>'+body+
+  '<p class="loc">Contagem, '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})+'.</p><div class="sg">'+sig(typeof PRESIDENTE!=='undefined'?PRESIDENTE:'','Presidente da Caixa Escolar')+(k==='oficio'?'':sig(typeof TESOUREIRO!=='undefined'?TESOUREIRO:'','Tesoureiro(a)'))+'</div>'+
+  (x.cf?'<div class="sg">'+cf.map(n=>sig(n,'Conselho Fiscal')).join('')+'</div>':'')+'</div>';}
+function html(bl){return bl.map(b=>{
+  if(b.t==='h')return '<h3>'+b.x+'</h3>';if(b.t==='p')return '<p>'+b.x+'</p>';if(b.t==='a')return '<div class="al al-'+b.l+'">'+b.x+'</div>';
+  const rr=i=>b.r.includes(i)?' class="r"':'';let s='<table>';
+  if(b.head)s+='<thead><tr>'+b.head.map((h,i)=>'<th'+rr(i)+'>'+h+'</th>').join('')+'</tr></thead>';
+  s+='<tbody>'+(b.rows.length?b.rows.map(r=>'<tr>'+r.map((x,i)=>'<td'+(b.kv&&i===0?' class="k"':rr(i))+'>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+(b.head?b.head.length:2)+'" class="e">Sem registros para o filtro selecionado.</td></tr>')+'</tbody>';
+  if(b.foot)s+='<tfoot><tr>'+b.foot.map((x,i)=>'<td'+rr(i)+'>'+x+'</td>').join('')+'</tr></tfoot>';return s+'</table>';}).join('');}
+const CSS='@page{size:A4;margin:14mm}body{margin:0;background:#fff}.rpt-paper{font:12px/1.5 "Segoe UI",Arial,sans-serif;color:#111;background:#fff;padding:26px 30px}.rpt-paper .rh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #111;padding-bottom:10px;font-size:11.5px}.rpt-paper .rh img{height:54px}.rpt-paper .rf{font-size:10.5px;color:#555;margin:6px 0 14px}.rpt-paper h3{font-size:14px;margin:18px 0 6px;color:#1a2b55}.rpt-paper p{margin:6px 0}.rpt-paper table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:10.5px}.rpt-paper th{background:#eef1f6;text-align:left;padding:5px 6px;border:1px solid #c9d0de;font-size:9.5px;text-transform:uppercase}.rpt-paper td{padding:5px 6px;border:1px solid #d5dae5;vertical-align:top}.rpt-paper tfoot td{background:#f4f6fa;font-weight:700}.rpt-paper .r{text-align:right;white-space:nowrap}.rpt-paper .k{background:#f4f6fa;font-weight:600;width:42%}.rpt-paper .e{text-align:center;color:#777;padding:14px}.rpt-paper .al{padding:9px 12px;border-radius:6px;margin:8px 0;border:1px solid}.al-w{background:#fff8e6;border-color:#f0d58c}.al-e{background:#fdecec;border-color:#f1a9a9}.al-s{background:#e9f8f0;border-color:#9fd9bb}.al-i{background:#eaf2fd;border-color:#a9c7f0}.rpt-paper .loc{margin-top:26px}.rpt-paper .sg{display:flex;gap:30px;margin-top:34px;text-align:center;font-size:11px;page-break-inside:avoid}.rpt-paper .sg>div{flex:1}.rpt-paper .ln{border-top:1px solid #111;margin-bottom:4px}.rpt-paper tr{page-break-inside:avoid}';
+const slug=()=>(cur?cur.k:'relatorio')+'_'+new Date().toISOString().slice(0,10);
+const dl_=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+const full=()=>'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+E(R[cur.k].n)+'</title><style>'+CSS+'</style></head><body>'+cur.paper+'</body></html>';
+window.rptGerar=async function(k){const out=document.getElementById('rpt-out'),c=ctx();out.innerHTML='<div class="card" style="text-align:center;color:var(--text-muted)">Gerando relatório…</div>';
+  try{const bl=await R[k].f(c);cur={k,paper:paper(k,c,html(bl)),bl};}catch(e){console.error(e);out.innerHTML='<div class="alert alert-warn"><span>⚠</span><span>Não foi possível gerar o relatório: '+E(e.message)+'</span></div>';return;}
+  out.innerHTML='<div class="card mb-16" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:13px;margin-right:auto">'+R[k].i+' '+E(R[k].n)+'</b><button class="btn btn-primary" onclick="rptImprimir()">🖨 Imprimir / PDF</button><button class="btn btn-secondary" onclick="rptWord()">⬇ Word</button><button class="btn btn-secondary" onclick="rptCSV()">⬇ CSV (Excel)</button></div><style>'+CSS+'</style><div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px">'+cur.paper+'</div>';
+  out.scrollIntoView({behavior:'smooth',block:'start'});};
+window.rptImprimir=()=>{if(!cur)return;const w=window.open('','_blank');if(!w){alert('Permita pop-ups para imprimir.');return;}w.document.write(full());w.document.close();setTimeout(()=>w.print(),500);};
+window.rptWord=()=>{if(cur)dl_(new Blob(['\ufeff'+full()],{type:'application/msword'}),slug()+'.doc');};
+window.rptCSV=()=>{if(!cur)return;const tx=h=>{const d=document.createElement('div');d.innerHTML=h;return String(d.textContent).replace(/"/g,'""').replace(/\s+/g,' ').trim();};
+  const q=v=>'"'+tx(v)+'"';let o=[];cur.bl.filter(b=>b.t==='t').forEach(b=>{if(b.head)o.push(b.head.map(q).join(';'));b.rows.forEach(r=>o.push(r.map(q).join(';')));if(b.foot)o.push(b.foot.map(q).join(';'));o.push('');});
+  dl_(new Blob(['\ufeff'+o.join('\r\n')],{type:'text/csv;charset=utf-8'}),slug()+'.csv');};
+window.rptInit=function(){const set=(id,h)=>{const e=document.getElementById(id),v=e.value;e.innerHTML=h;if(v)e.value=v;};
+  set('rpt-tc','<option value="">Todos os TCs</option>'+(state.tcs||[]).map(t=>'<option value="'+t.id+'">'+(t.tcPaiId?'Aditivo ':'TC ')+E(t.numero)+'</option>').join(''));
+  set('rpt-par','<option value="">Todas as parcelas</option>'+PARCELA_ORDER.map(p=>'<option value="'+p+'">'+(p==='U'?'Única':p+'ª')+'</option>').join(''));
+  set('rpt-tipo','<option value="">Todas as categorias</option>'+TP.map(t=>'<option value="'+t+'">'+tipoLabel(t)+'</option>').join(''));
+  set('rpt-ano','<option value="">Todos os anos</option>'+[2025,2026,2027].map(a=>'<option>'+a+'</option>').join(''));
+  const cat=document.getElementById('rpt-catalogo');if(cat.dataset.ok)return;cat.dataset.ok=1;
+  cat.innerHTML=GR.map((g,gi)=>'<div class="rpt-gt">'+g+'</div><div class="rpt-grid">'+Object.keys(R).filter(k=>R[k].g===gi).map(k=>'<div class="rpt-card"><div class="rpt-ic">'+R[k].i+'</div><div class="rpt-tt">'+R[k].n+'</div><div class="rpt-ds">'+R[k].d+'</div><div class="rpt-rf">'+R[k].ref+'</div><button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:auto" onclick="rptGerar(\''+k+'\')">Gerar</button></div>').join('')+'</div>').join('');};
+})();
+
 </script>
 </body>
 </html>
