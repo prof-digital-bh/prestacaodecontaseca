@@ -1787,11 +1787,17 @@
 .busca-btn kbd,.bp-kbd{font:500 11px 'DM Mono',monospace;border:1px solid var(--border);border-radius:5px;padding:1px 6px;background:var(--surface);color:var(--text-dim)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.foco-resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.foco-resumo{display:grid;grid-template-columns:1fr 1fr 1fr 1.9fr;gap:12px;margin-bottom:18px}
 .foco-kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
 .foco-kpi b{display:block;font-size:26px;font-weight:700;line-height:1.1;color:var(--text)}
 .foco-kpi span{font-size:13px;color:var(--text-muted)}
 .foco-kpi.alerta b{color:var(--accent-red)}
+.foco-saldo-det{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:132px;overflow:auto}
+.foco-sb{display:flex;flex-direction:column;gap:1px;padding:4px 9px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);line-height:1.25}
+.foco-sb small{font-size:11px;color:var(--text-muted);white-space:nowrap}
+.foco-sb b{display:inline;font-size:12.5px;font-weight:700;color:var(--text)}
+.foco-sb.vinc{border-style:dashed}
+.foco-vinc{font-size:12px;color:var(--text-muted);background:var(--surface2);border:1px dashed var(--border-light);border-radius:8px;padding:5px 9px;line-height:1.35}
 .foco-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .foco-chips{display:flex;flex-wrap:wrap;gap:8px}
 .foco-chip{border:1px solid var(--border);background:var(--surface);color:var(--text-muted);border-radius:999px;padding:7px 14px;font:500 13.5px 'Outfit',sans-serif;cursor:pointer}
@@ -1853,7 +1859,7 @@
   body.printing-foco .foco-tc{font-size:15px}
 }
 .foco-vazio{padding:28px;text-align:center;color:var(--text-muted);background:var(--surface);border:1px dashed var(--border-light);border-radius:12px}
-@media(max-width:900px){.foco-resumo{grid-template-columns:repeat(2,1fr)}.foco-busca{width:100%}}
+@media(max-width:900px){.foco-resumo{grid-template-columns:repeat(2,1fr)}.foco-kpi:last-child{grid-column:1/-1}.foco-busca{width:100%}}
 
 .bp-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;z-index:9999}
 .bp-overlay.open{display:flex}
@@ -16737,7 +16743,30 @@ function focoItens(){
     if(grupo==='andamento'&&dias!==null&&dias<=30) grupo='vencer';
     let urg='ok'; if(grupo==='receber') urg='receber'; else if(grupo==='historico') urg='ok';
     else if(dias!==null){ urg=dias<=7?'critico':(dias<=30?'atencao':'ok'); }
-    itens.push({pv,tc,tcLabel,sit,total,gasto,tipos:tipos.filter(t=>parseMoney(pv[t]||'0')>0).map(t=>nomes[t]+' '+_fMoney(parseMoney(pv[t]))),prox,dias,grupo,urg,credito,dataRef:(limite||credito||null)});
+    itens.push({pv,tc,tcLabel,sit,total,gasto,aReceber,tipos:tipos.filter(t=>parseMoney(pv[t]||'0')>0).map(t=>nomes[t]+' '+_fMoney(parseMoney(pv[t]))),prox,dias,grupo,urg,credito,dataRef:(limite||credito||null)});
+  });
+  // ── Vínculos (complemento de valor entre TC/Aditivos na mesma parcela) ──
+  // Parcelas ligadas formam UMA bolsa de dinheiro: crédito e gasto são somados e
+  // exibidos iguais em todos os cards do grupo, e o saldo é contado uma única vez.
+  const _k=i=>String(i.pv.tcId)+'::'+i.pv.parcela;
+  const _byK=new Map(itens.map(i=>[_k(i),i]));
+  const _par=new Map(itens.map(i=>[_k(i),_k(i)]));
+  const _find=k=>{while(_par.get(k)!==k){_par.set(k,_par.get(_par.get(k)));k=_par.get(k);}return k;};
+  itens.forEach(i=>{ if(i.pv.vinculoTcId){ const alvo=String(i.pv.vinculoTcId)+'::'+i.pv.parcela; if(_byK.has(alvo)){ const a=_find(_k(i)),b=_find(alvo); if(a!==b) _par.set(a,b); } } });
+  const _grp=new Map();
+  itens.forEach(i=>{ const r=_find(_k(i)); i.gid=r; if(!_grp.has(r)) _grp.set(r,[]); _grp.get(r).push(i); });
+  _grp.forEach(mem=>{
+    if(mem.length<2) return;
+    const base=mem.filter(m=>!m.aReceber); // parcelas ainda não creditadas não entram na bolsa
+    const totC=base.reduce((a,m)=>a+m.total,0), gasC=base.reduce((a,m)=>a+m.gasto,0);
+    const tiposC=tipos.map(t=>[t,base.reduce((a,m)=>a+parseMoney(m.pv[t]||'0'),0)]).filter(x=>x[1]>0).map(x=>nomes[x[0]]+' '+_fMoney(x[1]));
+    mem.forEach(m=>{
+      m.membros=mem;
+      if(m.aReceber) return;
+      m.totalProprio=m.total; m.gastoProprio=m.gasto;
+      m.total=totC; m.gasto=gasC; m.tipos=tiposC;
+      m.vincCom=base.filter(x=>x!==m).map(x=>x.tcLabel);
+    });
   });
   const ord=(a,b)=>{const da=a.prox?a.prox.data.getTime():9e15, db=b.prox?b.prox.data.getTime():9e15; return da-db;};
   // Histórico: do mais recente para o mais antigo (data limite da parcela; desempate por crédito e id).
@@ -16751,6 +16780,17 @@ function focoItens(){
   return itens;
 }
 
+function _focoGrupoLabel(mem){
+  // Ex.: "TC 225/2025 · Adit. 03 + 04"; aditivos de TCs diferentes ficam separados por " + "
+  const porPai=new Map(), out=[];
+  mem.forEach(m=>{
+    const pai=m.tc.tcPaiId?(state.tcs||[]).find(t=>String(t.id)===String(m.tc.tcPaiId)):null;
+    if(m.tc.tcPaiId){ const k='TC '+(pai?pai.numero:'?'); if(!porPai.has(k)) porPai.set(k,[]); porPai.get(k).push(m.tc.numero); }
+    else out.push(m.tcLabel);
+  });
+  porPai.forEach((nums,k)=>out.push(k+' · Adit. '+nums.join(' + ')));
+  return out.join(' + ');
+}
 function _focoCard(it){
   const rec=it.grupo==='receber';
   const pct=it.total>0?Math.min(100,Math.round(it.gasto/it.total*100)):0;
@@ -16764,6 +16804,7 @@ function _focoCard(it){
     <div class="foco-prazo">${prazo}</div>
     ${rec?'':`<div class="foco-bar"><i style="width:${pct}%"></i></div>`}
     <div class="foco-nums">${nums}</div>
+    ${(it.vincCom&&it.vincCom.length)?`<div class="foco-vinc" title="Os valores recebidos e gastos destes aditivos se complementam; o saldo é contado uma única vez.">🔗 Valor somado com <b>${it.vincCom.map(_fEsc).join(' · ')}</b></div>`:''}
     ${it.tipos.length?`<div class="foco-tipos">${it.tipos.map(t=>`<span>${_fEsc(t)}</span>`).join('')}</div>`:''}
     <div class="foco-acts">${rec?'':`<button class="prim" onclick="focoLancar(${a})">+ Despesa</button>`}<button onclick="focoAbrir(${a})">Acompanhar</button><button class="mini" onclick="focoPaginar(${a})" title="Abrir a paginação desta parcela">🗂 Paginação</button></div>
   </article>`;
@@ -16776,12 +16817,23 @@ function renderFoco(){
   const c=g=>todos.filter(i=>g.includes(i.grupo));
   const and=c(['andamento']), ven=c(['vencer']), rec=c(['receber']), his=c(['historico']);
   const recTot=rec.reduce((a,i)=>a+i.total,0);
-  const saldo=[...and,...ven].reduce((a,i)=>a+Math.max(0,i.total-i.gasto),0);
+  // Saldo para gastar: cada bolsa (parcela isolada ou parcelas vinculadas) é contada UMA vez.
+  const _vistos=new Set(); let saldo=0; const comp=[];
+  [...ven,...and].forEach(i=>{
+    if(_vistos.has(i.gid)) return; _vistos.add(i.gid);
+    const sd=Math.max(0,i.total-i.gasto); saldo+=sd;
+    if(sd>0.004){
+      const mem=(i.membros||[i]).filter(m=>!m.aReceber);
+      comp.push({sd,rot:_focoGrupoLabel(mem)+' · '+(_FP[i.pv.parcela]||('Parcela '+i.pv.parcela)),vinc:mem.length>1});
+    }
+  });
+  comp.sort((a,b)=>b.sd-a.sd);
+  const saldoDet=comp.length?`<div class="foco-saldo-det">${comp.map(c=>`<div class="foco-sb ${c.vinc?'vinc':''}" title="${_fEsc(c.rot)}${c.vinc?' (valores vinculados, contados uma vez)':''}"><small>${c.vinc?'🔗 ':''}${_fEsc(c.rot)}</small><b>${_fMoney(c.sd)}</b></div>`).join('')}</div>`:'';
   document.getElementById('foco-resumo').innerHTML=
     `<div class="foco-kpi"><b>${and.length+ven.length}</b><span>em andamento</span></div>
      <div class="foco-kpi ${ven.length?'alerta':''}"><b>${ven.length}</b><span>vencem em até 30 dias</span></div>
      <div class="foco-kpi"><b>${rec.length}</b><span>a receber · ${_fMoney(recTot)}</span></div>
-     <div class="foco-kpi"><b>${_fMoney(saldo)}</b><span>saldo para gastar</span></div>`;
+     <div class="foco-kpi"><b>${_fMoney(saldo)}</b><span>saldo para gastar</span>${saldoDet}</div>`;
   const chips=[['atuais','Atuais',and.length+ven.length+rec.length],['andamento','Em andamento',and.length+ven.length],['vencer','A vencer',ven.length],['receber','A receber',rec.length],['historico','Histórico',his.length]];
   document.getElementById('foco-chips').innerHTML=chips.map(([k,l,n])=>`<button class="foco-chip ${FOCO.filtro===k?'on':''}" onclick="FOCO.filtro='${k}';renderFoco()">${l}<i>${n}</i></button>`).join('');
   const grupo=(t,sub,arr)=>arr.length?`<div class="foco-grupo">${t}<small>${sub}</small></div><div class="foco-grid">${arr.map(_focoCard).join('')}</div>`:'';
