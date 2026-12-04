@@ -15965,6 +15965,9 @@ window.pgImprimirEnxuto = function() {
     ANEXO:'#f6a623', COMPRA:'#b57bee'
   };
 
+  // Escapa o texto digitado (um "<" ou "&" numa observação fazia o trecho sumir na impressão)
+  const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
   const linhas = pgState.partes
     .filter(p => p.incluir !== false || !p.condicional)
     .map(p => {
@@ -15975,21 +15978,23 @@ window.pgImprimirEnxuto = function() {
       const qtd = isCapa ? '—' : (p.qtdPgs || ((parseInt(p.pgInicio) > 0 && parseInt(p.pgFinal) >= parseInt(p.pgInicio)) ? parseInt(p.pgFinal)-parseInt(p.pgInicio)+1 : '—'));
       const statusMap = { nao_iniciada:'Não iniciada', coletando:'Coletando', em_andamento:'Em andamento', ok:'✅ OK' };
       const st = statusMap[p.status] || p.status;
-      const obs = p.obs ? `<span style="color:#8892a4;font-size:10px;margin-left:6px">${p.obs}</span>` : '';
+      // Observação em destaque: bloco próprio, com fundo, faixa lateral e texto escuro
+      const obs = (p.obs && String(p.obs).trim()) ? `<div class="obs"><span class="obs-tit">📌 Observação:</span> ${esc(String(p.obs).trim())}</div>` : '';
+      const nfTxt = p.numNota ? (/^\s*nf\b/i.test(String(p.numNota)) ? String(p.numNota).trim() : 'NF ' + String(p.numNota).trim()) : '';
       const notaInfo = (p.tipo === 'COMPRA' && (p.numNota || p.tomador)) ?
-        `<div style="font-size:10px;color:#5a6478;margin-top:2px">` +
-        (p.numNota ? `<span style="background:#b57bee22;color:#b57bee;border-radius:3px;padding:1px 5px;margin-right:4px">NF ${p.numNota}</span>` : '') +
-        (p.tomador ? `<span>${p.tomador}</span>` : '') +
+        `<div class="nf-linha">` +
+        (nfTxt ? `<span class="nf-chip">${esc(nfTxt)}</span>` : '') +
+        (p.tomador ? `<span>${esc(p.tomador)}</span>` : '') +
         `</div>` : '';
       return `<tr>
-        <td style="padding:5px 8px;border-bottom:1px solid #e8edf510;font-size:11px">
+        <td style="padding:5px 8px;border-bottom:1px solid #dfe5ee;font-size:11px">
           <span style="display:inline-block;padding:1px 7px;border-radius:10px;background:${cor}22;color:${cor};font-size:10px;font-weight:600;border:1px solid ${cor}44;margin-right:6px">${p.tipo}</span>
-          ${p.descr}${obs}${notaInfo}
+          <span class="descr">${esc(p.descr)}</span>${notaInfo}${obs}
         </td>
-        <td style="padding:5px 8px;border-bottom:1px solid #e8edf510;text-align:center;font-family:monospace;font-size:12px;white-space:nowrap">${qtd === '—' ? '<span style=\"color:#5a6478\">—</span>' : '<strong style=\"color:#38d9a9\">' + qtd + '</strong>'}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #e8edf510;text-align:center;font-family:monospace;font-size:12px">${ini}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #e8edf510;text-align:center;font-family:monospace;font-size:12px">${fin}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #e8edf510;font-size:11px;color:#8892a4">${st}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #dfe5ee;text-align:center;font-family:monospace;font-size:12px;white-space:nowrap">${qtd === '—' ? '<span style=\"color:#5a6478\">—</span>' : '<strong style=\"color:#38d9a9\">' + qtd + '</strong>'}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #dfe5ee;text-align:center;font-family:monospace;font-size:12px">${ini}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #dfe5ee;text-align:center;font-family:monospace;font-size:12px">${fin}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #dfe5ee;font-size:11px;color:#4a5568">${st}</td>
       </tr>`;
     }).join('');
 
@@ -16018,6 +16023,15 @@ window.pgImprimirEnxuto = function() {
   thead th { padding:7px 8px; font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:#4a5568; text-align:left; }
   thead th.center { text-align:center; }
   tbody tr:hover { background:#f7f9fc; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  tbody td:first-child { overflow-wrap:anywhere; word-break:break-word; }
+  tbody tr { break-inside:avoid; page-break-inside:avoid; }
+  thead { display:table-header-group; }
+  .descr { font-weight:500; }
+  .nf-linha { font-size:10.5px; color:#3d4757; margin-top:3px; }
+  .nf-chip { background:#efe3fb; color:#6b2fb3; border-radius:3px; padding:1px 6px; margin-right:6px; font-weight:600; }
+  .obs { margin-top:5px; padding:5px 9px; background:#fff4cf; border:1px solid #f0cf6b; border-left:4px solid #e39a0b; border-radius:4px; font-size:11px; line-height:1.4; color:#5c3b00; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .obs-tit { font-weight:700; color:#8a4b00; }
   .nota { margin-top:18px; padding:8px 12px; background:#f0f2f7; border-radius:6px; font-size:11px; color:#4a5568; line-height:1.5; }
   .btn-print { position:fixed; bottom:24px; right:24px; padding:10px 20px; background:#4f8ef7; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; box-shadow:0 4px 12px rgba(79,142,247,.4); }
   .btn-print:hover { background:#6fa3f9; }
