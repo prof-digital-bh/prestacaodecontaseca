@@ -5977,7 +5977,7 @@ init();
               <tbody id="pg-tbody"></tbody>
             </table>
           </div>
-          <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:var(--alem);border-color:rgba(181,123,238,.3)" onclick="pgAdicionarCompra()">➕ Adicionar Compra</button>
+          <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:var(--alem);border-color:rgba(181,123,238,.3)" onclick="pgAbrirEscolhaCompras()">➕ Adicionar Compra</button>
           &nbsp;
           <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:var(--accent-red);border-color:rgba(240,80,96,.2)" onclick="pgLimparPaginacao()">🗑 Limpar tudo</button>
         </div>
@@ -16062,6 +16062,98 @@ window.pgImprimirEnxuto = function() {
   win.document.close();
 };
 
+// ── Seletor de compras já cadastradas em Despesas (TC + parcela da paginação) ──
+let pgcOrdem = [];   // ids das despesas marcadas, na ordem de marcação
+
+function pgcDespesasCandidatas() {
+  const tcId = String(pgState.tcAtual || '');
+  const par  = pgState.parcelaAtual;
+  let ids = [tcId];
+  if (document.getElementById('pgc-grupo')?.checked && typeof getParceirosVinculados === 'function') {
+    try { ids = ids.concat(getParceirosVinculados(tcId).map(String)); } catch(e) {}
+  }
+  let lista = (state.despesas || []).filter(d => ids.includes(String(d.tcVinculo)) && d.parcela === par);
+  if (document.getElementById('pgc-ocultar')?.checked) {
+    const jaIds = new Set(pgState.partes.filter(p => p.tipo === 'COMPRA' && p.despesaId).map(p => String(p.despesaId)));
+    lista = lista.filter(d => !jaIds.has(String(d.id)));
+  }
+  const q = (document.getElementById('pgc-busca')?.value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  if (q) lista = lista.filter(d => (`${d.credor||''} ${d.nfNum||''} ${d.descricao||''} ${d.tipo||''}`)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
+  return lista.sort((a,b) => (a.nfData ? new Date(a.nfData) : 0) - (b.nfData ? new Date(b.nfData) : 0));
+}
+
+window.pgAbrirEscolhaCompras = function() {
+  if (!pgState.tcAtual || !pgState.parcelaAtual) { alert('Selecione o TC e a parcela primeiro.'); return; }
+  pgcOrdem = [];
+  document.getElementById('pgc-busca').value = '';
+  document.getElementById('pgc-grupo').checked = false;
+  document.getElementById('pgc-ocultar').checked = true;
+  const tc = pgState.tcs.find(t => String(t.id) === String(pgState.tcAtual));
+  document.getElementById('pgc-info').innerHTML =
+    `Despesas lançadas em <strong>${tc ? (tc.ehAditivo ? 'Aditivo ' : 'TC ') + tc.numero : 'TC'}</strong> — <strong>${PG_PAR_NOMES[pgState.parcelaAtual] || pgState.parcelaAtual}</strong>`;
+  pgRenderEscolhaCompras();
+  document.getElementById('modal-pg-compras').classList.add('open');
+};
+
+window.pgFecharEscolhaCompras = function() {
+  document.getElementById('modal-pg-compras').classList.remove('open');
+  pgcOrdem = [];
+};
+
+window.pgRenderEscolhaCompras = function() {
+  const lista = pgcDespesasCandidatas();
+  const fmt = v => 'R$ ' + (parseMoney ? parseMoney(v) : Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fData = s => { if (!s) return '—'; const [y,m,d] = String(s).slice(0,10).split('-'); return d ? `${d}/${m}/${y}` : s; };
+  const tb = document.getElementById('pgc-tbody');
+  if (!lista.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-dim)">Nenhuma despesa encontrada para esta parcela (ou todas já foram adicionadas).</td></tr>';
+  } else {
+    tb.innerHTML = lista.map(d => {
+      const pos = pgcOrdem.indexOf(String(d.id));
+      const sel = pos >= 0;
+      return `<tr style="cursor:pointer;${sel?'background:rgba(79,142,247,.10)':''}" onclick="pgToggleEscolhaCompra('${String(d.id).replace(/'/g,"\\'")}')">
+        <td style="text-align:center"><input type="checkbox" ${sel?'checked':''} style="accent-color:var(--accent);pointer-events:none"></td>
+        <td style="text-align:center;font-family:'DM Mono',monospace;font-weight:600;color:var(--accent2)">${sel ? pos+1 : ''}</td>
+        <td style="font-size:12px">${fData(d.nfData)}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px">${pgEscHtml(d.nfNum||'—')}</td>
+        <td style="font-size:12.5px"><strong>${pgEscHtml(d.credor||'—')}</strong>${d.descricao?`<div style="font-size:11.5px;color:var(--text-dim)">${pgEscHtml(d.descricao)}</div>`:''}</td>
+        <td style="text-align:right;font-family:'DM Mono',monospace;font-size:12px">${fmt(d.valor)}</td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('pgc-contador').textContent = `${pgcOrdem.length} selecionada(s)`;
+};
+
+window.pgToggleEscolhaCompra = function(id) {
+  id = String(id);
+  const i = pgcOrdem.indexOf(id);
+  if (i >= 0) pgcOrdem.splice(i, 1); else pgcOrdem.push(id);
+  pgRenderEscolhaCompras();
+};
+
+window.pgConfirmarEscolhaCompras = function() {
+  if (!pgcOrdem.length) { alert('Marque ao menos uma compra, ou use "+ Linha em branco".'); return; }
+  pgcOrdem.forEach(id => {
+    const d = (state.despesas || []).find(x => String(x.id) === String(id));
+    if (!d) return;
+    const n = pgState.partes.filter(p => p.tipo === 'COMPRA').length + 1;
+    pgState.partes.push({
+      id: 'c' + n + '_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+      descr: `Compra C${n}`, tipo: 'COMPRA', obrig: true, condicional: false, incluir: true,
+      pgInicio: '', pgFinal: '', qtdPgs: '', status: 'nao_iniciada', obs: '',
+      numNota: d.nfNum || '', tomador: d.credor || '', despesaId: d.id
+    });
+  });
+  pgFecharEscolhaCompras();
+  pgRecalcularCascata();
+  pgRenderTabela();
+  pgAtualizarTotais();
+  setTimeout(() => document.getElementById('pg-tbody')?.lastElementChild?.scrollIntoView({ behavior:'smooth', block:'center' }), 80);
+};
+
+window.pgAdicionarCompraManual = function() { pgFecharEscolhaCompras(); pgAdicionarCompra(); };
+
 window.pgAdicionarCompra = function() {
   const n = pgState.partes.filter(p => p.tipo === 'COMPRA').length + 1;
   pgState.partes.push({ id:'c'+n+'_'+Date.now(), descr:`Compra C${n}`, tipo:'COMPRA', obrig:true, condicional:false, incluir:true, pgInicio:'', pgFinal:'', status:'nao_iniciada', obs:'', numNota:'', tomador:'' });
@@ -16572,6 +16664,35 @@ function pgMostrarToast(msg) {
   </div>
 </div>
 
+
+<!-- ── Modal: escolher compras (despesas) para a Paginação ── -->
+<div class="modal-overlay" id="modal-pg-compras">
+  <div class="modal" style="max-width:760px;width:94vw">
+    <div class="modal-header">
+      <span class="modal-title">Adicionar compras à paginação</span>
+      <span class="modal-close" onclick="pgFecharEscolhaCompras()">×</span>
+    </div>
+    <div id="pgc-info" style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <input type="text" id="pgc-busca" placeholder="Filtrar por credor, nº da NF ou descrição…" style="flex:1;min-width:200px;font-size:13px" oninput="pgRenderEscolhaCompras()">
+      <label style="font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="pgc-grupo" onchange="pgRenderEscolhaCompras()" style="accent-color:var(--accent)"> Incluir TC/aditivo vinculado</label>
+      <label style="font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="pgc-ocultar" checked onchange="pgRenderEscolhaCompras()" style="accent-color:var(--accent)"> Ocultar já adicionadas</label>
+    </div>
+    <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:6px">Marque na ordem em que devem aparecer: a ordem de marcação define a ordem na paginação (nº ao lado). Depois ainda dá para arrastar.</div>
+    <div style="max-height:46vh;overflow:auto;border:1px solid var(--border);border-radius:8px">
+      <table class="data-table" style="width:100%">
+        <thead><tr><th style="width:34px"></th><th style="width:44px;text-align:center">Ordem</th><th style="width:90px">Data NF</th><th style="width:90px">Nº NF</th><th>Credor / descrição</th><th style="width:110px;text-align:right">Valor</th></tr></thead>
+        <tbody id="pgc-tbody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:8px;align-items:center">
+      <span id="pgc-contador" style="margin-right:auto;font-size:12px;color:var(--text-muted)">0 selecionada(s)</span>
+      <button class="btn btn-ghost" style="font-size:12px" onclick="pgAdicionarCompraManual()" title="Cria uma linha de compra em branco, como antes">+ Linha em branco</button>
+      <button class="btn btn-ghost" onclick="pgFecharEscolhaCompras()">Cancelar</button>
+      <button class="btn btn-primary" onclick="pgConfirmarEscolhaCompras()">Adicionar selecionadas</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ═════════ PARCELAS EM FOCO + BUSCA RÁPIDA ═════════ */
