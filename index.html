@@ -1800,7 +1800,8 @@
 .foco-card.urg-receber{border-left-color:var(--accent)}
 .foco-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .foco-tc{font-size:17px;font-weight:700;color:var(--text)}
-.foco-parc{font-size:13.5px;color:var(--text-muted)}
+.foco-parc{font-size:15px;font-weight:600;color:var(--text-muted)}
+.urg-critico .foco-parc{color:var(--accent-red)}.urg-atencao .foco-parc{color:var(--accent3)}.urg-ok .foco-parc{color:var(--accent2)}.urg-receber .foco-parc{color:var(--accent)}
 .foco-sit{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--text-muted);white-space:nowrap}
 .foco-prazo{font-size:14px;color:var(--text)}
 .foco-prazo .dias{font-weight:600}
@@ -1814,6 +1815,8 @@
 .foco-acts{display:flex;gap:8px;margin-top:2px}
 .foco-acts button{flex:1;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13.5px 'Outfit',sans-serif;cursor:pointer}
 .foco-acts button.prim{background:var(--accent);border-color:var(--accent);color:#fff}
+.foco-acts button.mini{flex:0 0 auto;padding:9px 11px;font-size:13px;color:var(--text-muted)}
+.foco-acts button.mini:hover{color:var(--text);border-color:var(--border-light)}
 .foco-vazio{padding:28px;text-align:center;color:var(--text-muted);background:var(--surface);border:1px dashed var(--border-light);border-radius:12px}
 @media(max-width:900px){.foco-resumo{grid-template-columns:repeat(2,1fr)}.foco-busca{width:100%}}
 
@@ -16243,7 +16246,7 @@ function _focoCard(it){
     ${rec?'':`<div class="foco-bar"><i style="width:${pct}%"></i></div>`}
     <div class="foco-nums">${nums}</div>
     ${it.tipos.length?`<div class="foco-tipos">${it.tipos.map(t=>`<span>${_fEsc(t)}</span>`).join('')}</div>`:''}
-    <div class="foco-acts">${rec?'':`<button class="prim" onclick="focoLancar(${a})">+ Despesa</button>`}<button onclick="focoAbrir(${a})">Acompanhar</button></div>
+    <div class="foco-acts">${rec?'':`<button class="prim" onclick="focoLancar(${a})">+ Despesa</button>`}<button onclick="focoAbrir(${a})">Acompanhar</button><button class="mini" onclick="focoPaginar(${a})" title="Abrir a paginação desta parcela">🗂 Paginação</button></div>
   </article>`;
 }
 
@@ -16279,6 +16282,17 @@ function focoLancar(tcId,parc){
     const t=document.getElementById('d-tc-vinculo'); if(t){ t.value=tcId; t.dispatchEvent(new Event('change')); }
     const p=document.getElementById('d-parcela'); if(p){ p.value=parc; p.dispatchEvent(new Event('change')); }
   },60);
+}
+async function focoPaginar(tcId,parc){
+  // pré-seleciona para que o recarregamento da aba já abra a parcela certa
+  if(typeof pgState!=='undefined'){ pgState.tcAtual=String(tcId); pgState.parcelaAtual=parc; }
+  showSection('paginacao');
+  for(let i=0;i<50&&!((typeof pgState!=='undefined'&&pgState.tcs)||[]).length;i++) await new Promise(r=>setTimeout(r,100));
+  const t=document.getElementById('side-sel-tc'); if(!t) return;
+  t.value=String(tcId); pgOnSideTcChange();
+  const p=document.getElementById('side-sel-parcela');
+  if(p){ p.value=parc; pgOnSideParcelaChange(); }
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function focoAbrir(tcId,parc){
   showSection('dashboard');
