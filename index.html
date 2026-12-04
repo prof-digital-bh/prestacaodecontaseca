@@ -1822,6 +1822,30 @@
 .foco-acts button.prim{background:var(--accent);border-color:var(--accent);color:#fff}
 .foco-acts button.mini{flex:1.25 1 0;color:var(--text-muted)}
 .foco-acts button.mini:hover{color:var(--text);border-color:var(--border-light)}
+.foco-menu-imp{display:flex;flex-direction:column;gap:10px;padding:18px}
+.foco-menu-imp h3{margin:0 0 2px;font-size:16px;font-weight:700;color:var(--text)}
+.foco-menu-imp p{margin:0 0 6px;font-size:13px;color:var(--text-muted)}
+.foco-menu-imp button{text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px 'Outfit',sans-serif;cursor:pointer}
+.foco-menu-imp button small{display:block;margin-top:3px;font-weight:400;font-size:12.5px;color:var(--text-muted)}
+.foco-menu-imp button:hover{border-color:var(--accent);background:var(--surface2)}
+.foco-menu-imp .cancelar{text-align:center;color:var(--text-muted);font-weight:500;border-style:dashed}
+#foco-print-head{display:none}
+@media print{
+  body.printing-foco{--bg:#fff;--surface:#fff;--surface2:#f1f4f8;--surface3:#e6ebf2;--border:#d5dce7;--border-light:#c6cfdc;--text:#152033;--text-muted:#4d5b72;--text-dim:#64748b;--accent:#1d5fd6;--accent2:#0e9f74;--accent3:#c97a06;--accent-red:#d02f45;--shadow:none;background:#fff!important;color:#152033}
+  body.printing-foco::before,body.printing-foco::after{display:none!important;background:none!important}
+  body.printing-foco .sidebar,body.printing-foco .topbar,body.printing-foco .mobile-topbar,body.printing-foco .page-header,body.printing-foco #dash-tabs,body.printing-foco .foco-tools,body.printing-foco .foco-acts,body.printing-foco .theme-fab,body.printing-foco .bp-overlay,body.printing-foco .modal-overlay{display:none!important}
+  body.printing-foco .app-shell{display:block!important}
+  body.printing-foco .main{padding:0!important;margin:0!important;max-width:none!important}
+  body.printing-foco #section-dashboard,body.printing-foco #dash-panel-foco{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printing-foco #foco-print-head{display:block;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid #152033}
+  body.printing-foco #foco-print-head b{display:block;font-size:20px;font-weight:700}
+  body.printing-foco #foco-print-head span{font-size:12px;color:#4d5b72}
+  body.printing-foco .foco-resumo{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
+  body.printing-foco .foco-grid{grid-template-columns:repeat(3,1fr)!important;gap:10px!important}
+  body.printing-foco .foco-card{break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;padding:12px 12px 12px 36px!important;gap:7px!important}
+  body.printing-foco .foco-grupo{break-after:avoid;page-break-after:avoid;margin:14px 0 8px!important}
+  body.printing-foco .foco-tc{font-size:15px}
+}
 .foco-vazio{padding:28px;text-align:center;color:var(--text-muted);background:var(--surface);border:1px dashed var(--border-light);border-radius:12px}
 @media(max-width:900px){.foco-resumo{grid-template-columns:repeat(2,1fr)}.foco-busca{width:100%}}
 
@@ -2002,6 +2026,7 @@
 
       <!-- PAINEL: VISÃO GERAL -->
       <div class="dash-panel active" id="dash-panel-foco">
+        <div id="foco-print-head"></div>
         <div id="foco-resumo" class="foco-resumo"></div>
         <div class="foco-tools">
           <div class="foco-chips" id="foco-chips"></div>
@@ -11181,6 +11206,7 @@ function dashShowTab(id, el) {
 // ── Imprimir: decide o relatório certo conforme a sub-aba ativa do Dashboard ──
 function imprimirDashboardAtivo() {
   const painelAtivo = document.querySelector('#section-dashboard .dash-panel.active')?.id || 'dash-panel-geral';
+  if (painelAtivo === 'dash-panel-foco') { abrirMenuImpressaoFoco(); return; }
   if (painelAtivo === 'dash-panel-resumo') {
     imprimirAba('dashboard', { modo: 'resumo', tcId: document.getElementById('dash-resumo-tc')?.value || '' });
   } else if (painelAtivo === 'dash-panel-acomp') {
@@ -16305,6 +16331,40 @@ async function focoPaginar(tcId,parc){
   const p=document.getElementById('side-sel-parcela');
   if(p){ p.value=parc; pgOnSideParcelaChange(); }
   window.scrollTo({top:0,behavior:'smooth'});
+}
+function abrirMenuImpressaoFoco(){
+  let ov=document.getElementById('foco-menu-imp-ov');
+  if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='foco-menu-imp-ov'; ov.className='bp-overlay open';
+  ov.innerHTML=`<div class="bp-box" style="width:440px"><div class="foco-menu-imp">
+    <h3>🖨 Como deseja imprimir?</h3><p>Escolha o formato da impressão da aba Parcelas em foco.</p>
+    <button type="button" data-op="blocos">🗂 Blocos, como aparecem na tela<small>Uma folha A4 na horizontal, com os cards organizados em colunas. Imprime o que estiver filtrado agora.</small></button>
+    <button type="button" data-op="relatorio">📄 Relatório detalhado<small>O relatório de sempre, em formato de documento.</small></button>
+    <button type="button" class="cancelar" data-op="cancelar">Cancelar</button></div></div>`;
+  const fechar=()=>{ov.remove();document.removeEventListener('keydown',esc)};
+  const esc=e=>{if(e.key==='Escape')fechar()};
+  ov.addEventListener('click',e=>{
+    const op=e.target.closest('button')?.dataset.op;
+    if(!op && e.target!==ov) return;
+    fechar();
+    if(op==='blocos') setTimeout(imprimirBlocosFoco,80);
+    else if(op==='relatorio') imprimirAba('dashboard',{tcId:'',parcela:'',tipo:''});
+  });
+  document.addEventListener('keydown',esc);
+  document.body.appendChild(ov);
+}
+function imprimirBlocosFoco(){
+  const nomes={atuais:'Atuais',andamento:'Em andamento',vencer:'A vencer',receber:'A receber',historico:'Histórico'};
+  const agora=new Date();
+  const dt=agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const head=document.getElementById('foco-print-head');
+  if(head) head.innerHTML='<b>Prestação de Contas — Parcelas em foco</b><span>Lista: '+_fEsc(nomes[FOCO.filtro]||FOCO.filtro)+(FOCO.busca?' · Filtro: “'+_fEsc(FOCO.busca)+'”':'')+' · Emitido em '+dt+'</span>';
+  const pg=document.createElement('style'); pg.id='foco-print-page'; pg.textContent='@page{size:A4 landscape;margin:10mm}';
+  document.head.appendChild(pg);
+  document.body.classList.add('printing-foco');
+  const limpar=()=>{document.body.classList.remove('printing-foco');document.getElementById('foco-print-page')?.remove();window.removeEventListener('afterprint',limpar)};
+  window.addEventListener('afterprint',limpar);
+  setTimeout(()=>window.print(),50);
 }
 function focoAbrir(tcId,parc){
   showSection('dashboard');
