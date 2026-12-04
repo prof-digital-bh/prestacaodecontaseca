@@ -16737,10 +16737,17 @@ function focoItens(){
     if(grupo==='andamento'&&dias!==null&&dias<=30) grupo='vencer';
     let urg='ok'; if(grupo==='receber') urg='receber'; else if(grupo==='historico') urg='ok';
     else if(dias!==null){ urg=dias<=7?'critico':(dias<=30?'atencao':'ok'); }
-    itens.push({pv,tc,tcLabel,sit,total,gasto,tipos:tipos.filter(t=>parseMoney(pv[t]||'0')>0).map(t=>nomes[t]+' '+_fMoney(parseMoney(pv[t]))),prox,dias,grupo,urg,credito});
+    itens.push({pv,tc,tcLabel,sit,total,gasto,tipos:tipos.filter(t=>parseMoney(pv[t]||'0')>0).map(t=>nomes[t]+' '+_fMoney(parseMoney(pv[t]))),prox,dias,grupo,urg,credito,dataRef:(limite||credito||null)});
   });
   const ord=(a,b)=>{const da=a.prox?a.prox.data.getTime():9e15, db=b.prox?b.prox.data.getTime():9e15; return da-db;};
-  itens.sort((a,b)=>a.grupo==='historico'&&b.grupo==='historico'?(b.pv.id||0)-(a.pv.id||0):ord(a,b));
+  // Histórico: do mais recente para o mais antigo (data limite da parcela; desempate por crédito e id).
+  // Os cards são dispostos em grade, então a ordem lê-se de cima para baixo, da esquerda para a direita.
+  const _t=d=>d?d.getTime():-9e15;
+  itens.sort((a,b)=>{
+    if(a.grupo==='historico'&&b.grupo==='historico')
+      return (_t(b.dataRef)-_t(a.dataRef)) || (_t(b.credito)-_t(a.credito)) || (Number(b.pv.id)||0)-(Number(a.pv.id)||0);
+    return ord(a,b);
+  });
   return itens;
 }
 
@@ -16784,7 +16791,7 @@ function renderFoco(){
   else if(f==='andamento') h=grupo('Em andamento','ordenadas pelo próximo prazo',[...ven,...and]);
   else if(f==='vencer') h=grupo('A vencer','inclui as atrasadas',ven);
   else if(f==='receber') h=grupo('A receber','',rec);
-  else h=grupo('Histórico','já entregues ou antigas',his);
+  else h=grupo('Histórico','já entregues ou antigas · mais recentes primeiro',his);
   box.innerHTML=h||`<div class="foco-vazio">Nenhuma parcela nesta lista.${(state.parcelaValores||[]).length?'':' Cadastre a distribuição das parcelas em Termos de Compromisso.'}</div>`;
 }
 
