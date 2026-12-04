@@ -1815,10 +1815,10 @@
 .foco-nums b{display:block;font-size:14.5px;color:var(--text);font-weight:600}
 .foco-tipos{display:flex;flex-wrap:wrap;gap:6px}
 .foco-tipos span{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--surface2);color:var(--text-muted)}
-.foco-acts{display:flex;gap:8px;margin-top:2px}
-.foco-acts button{flex:1;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13.5px 'Outfit',sans-serif;cursor:pointer}
+.foco-acts{display:flex;gap:6px;margin-top:2px}
+.foco-acts button{flex:1 1 0;min-width:0;padding:8px 4px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 12px 'Outfit',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .foco-acts button.prim{background:var(--accent);border-color:var(--accent);color:#fff}
-.foco-acts button.mini{flex:0 0 auto;padding:9px 11px;font-size:13px;color:var(--text-muted)}
+.foco-acts button.mini{flex:1.25 1 0;color:var(--text-muted)}
 .foco-acts button.mini:hover{color:var(--text);border-color:var(--border-light)}
 .foco-vazio{padding:28px;text-align:center;color:var(--text-muted);background:var(--surface);border:1px dashed var(--border-light);border-radius:12px}
 @media(max-width:900px){.foco-resumo{grid-template-columns:repeat(2,1fr)}.foco-busca{width:100%}}
