@@ -21,7 +21,7 @@
     --accent-red: #f05060;
     --text: #e8edf5;
     --text-muted: #8892a4;
-    --text-dim: #5a6478;
+    --text-dim: #8d98ad;
     --custeio: #4f8ef7;
     --capital: #38d9a9;
     --alem: #b57bee;
@@ -649,6 +649,7 @@
   .alert-success { background: rgba(56,217,169,0.1); border: 1px solid rgba(56,217,169,0.2); color: #7be8cc; }
 
   /* PENDENCIAS */
+  #alertas-badge.pendencia-count { color: #1a1205; }
   .pendencia-count {
     display: inline-flex;
     align-items: center;
@@ -732,7 +733,7 @@
 
   /* PREVIEW AREA */
   .preview-box {
-    background: #1a2035;
+    background: var(--surface2);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 20px;
@@ -1756,7 +1757,8 @@
 [data-theme="light"]{
   --bg:#f4f6f9; --surface:#ffffff; --surface2:#f1f4f8; --surface3:#e6ebf2;
   --border:#dde3ec; --border-light:#c6cfdc;
-  --text:#152033; --text-muted:#4d5b72; --text-dim:#76849a;
+  --text:#152033; --text-muted:#4d5b72; --text-dim:#64748b;
+  --custeio:#1d5fd6; --capital:#0b8a67; --alem:#7a3fc0; --obras:#9a5f08; --capina:#1f7d47;
   --accent:#1d5fd6; --accent2:#0e9f74; --accent3:#c97a06; --accent-red:#d02f45;
   --shadow:0 1px 3px rgba(21,32,51,.08),0 6px 18px rgba(21,32,51,.05);
 }
@@ -1847,6 +1849,9 @@
 
 .modal{padding-bottom:0}
 .modal .modal-footer{padding-bottom:16px;margin-top:8px}
+.theme-fab{position:fixed;right:16px;bottom:16px;z-index:900;width:44px;height:44px;border-radius:50%;border:1px solid var(--border-light);background:var(--surface);color:var(--text);box-shadow:var(--shadow);font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.theme-fab:hover{transform:scale(1.08)}
+@media print{.theme-fab{display:none!important}}
 </style>
 <script>
   // ── Anti-flash: aplica tema antes do render ──
@@ -1857,6 +1862,8 @@
 </script>
 </head>
 <body>
+<button class="theme-fab" id="theme-fab" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro">🌙</button>
+<script>(function(){var f=document.getElementById('theme-fab');if(f){var t=localStorage.getItem('pcTheme2')||'light';f.textContent=t==='light'?'🌙':'☀️';}})();</script>
 
 <!-- TELA DE LOGIN -->
 <div id="login-screen">
@@ -8549,11 +8556,11 @@ function renderChecklist() {
 
     // Badge do header
     const headerBadge = pendItems > 0
-      ? '<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,80,96,0.18);color:#f05060;border:1px solid rgba(240,80,96,0.35);font-weight:700">' + pendItems + ' pendência' + (pendItems > 1 ? 's' : '') + '</span>'
+      ? '<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,80,96,0.18);color:var(--accent-red);border:1px solid rgba(240,80,96,0.35);font-weight:700">' + pendItems + ' pendência' + (pendItems > 1 ? 's' : '') + '</span>'
       : '<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(56,217,169,0.15);color:var(--accent2);border:1px solid rgba(56,217,169,0.3);font-weight:700">✓ OK</span>';
 
     const tcTags     = [...f.tcs].map(t => '<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(79,142,247,0.15);color:var(--accent);border:1px solid rgba(79,142,247,0.25)">' + t + '</span>').join(' ');
-    const parcelaTags= [...f.parcelas].sort().map(p => '<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(56,217,169,0.12);color:var(--accent2);border:1px solid rgba(56,217,169,0.25)">Parc. ' + p + '</span>').join(' ');
+    const parcelaTags= [...f.parcelas].sort().map(p => '<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(56,217,169,0.12);color:var(--capital);border:1px solid rgba(56,217,169,0.25)">Parc. ' + p + '</span>').join(' ');
     const nfTag      = nfNums && nfNums !== '?' ? '<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(246,166,35,0.12);color:var(--accent3);border:1px solid rgba(246,166,35,0.25)">NF ' + nfNums + '</span>' : '';
 
     // Header clicável do accordion
@@ -9304,7 +9311,7 @@ function updatePendenciasSummary(despesasFiltradas) {
             '<div style="font-size:12.5px;font-weight:600;color:var(--text)">' + credorBase + '</div>' +
             '<div style="font-size:11px;color:var(--text-muted);margin-top:2px">' + (parcelaInfo + tcInfo).replace(/^ · /, '') + '</div>' +
             '</div>' +
-            '<span style="font-size:10px;padding:1px 7px;border-radius:10px;background:rgba(240,80,96,0.18);color:#f05060;border:1px solid rgba(240,80,96,0.3);font-weight:700;flex-shrink:0;margin-top:1px">' + itens.length + ' pendência' + (itens.length > 1 ? 's' : '') + '</span>' +
+            '<span style="font-size:10px;padding:1px 7px;border-radius:10px;background:rgba(240,80,96,0.18);color:var(--accent-red);border:1px solid rgba(240,80,96,0.3);font-weight:700;flex-shrink:0;margin-top:1px">' + itens.length + ' pendência' + (itens.length > 1 ? 's' : '') + '</span>' +
             '</div>';
           html += '<div style="padding:6px 10px">';
           itens.forEach(p => {
@@ -13784,6 +13791,8 @@ function toggleTheme() {
 }
 
 function _updateThemeBtn(theme) {
+  const fab = document.getElementById('theme-fab');
+  if (fab) { fab.textContent = theme === 'light' ? '🌙' : '☀️'; fab.title = theme === 'light' ? 'Mudar para o modo escuro' : 'Mudar para o modo claro'; }
   const icon  = document.getElementById('theme-toggle-icon');
   const label = document.getElementById('theme-toggle-label');
   if (!icon || !label) return;
