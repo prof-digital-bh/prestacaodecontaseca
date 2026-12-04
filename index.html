@@ -2454,7 +2454,7 @@
 
       <!-- RENDIMENTOS -->
       <div class="fed-panel" id="cef-rend">
-        <div class="alert alert-info" style="margin-bottom:16px"><span>ℹ</span><span>Rendimentos da aplicação financeira são receita do TC. Quando é preciso usar parte do rendimento para cobrir déficit gerado por gastos de custeio/capital, lance a saída aqui como categoria "Rendimento Financeiro" (tipo Débito).</span></div>
+        <div class="alert alert-info" style="margin-bottom:16px"><span>ℹ</span><span>Rendimentos da aplicação financeira são receita do TC. Quando é preciso usar parte do rendimento para cobrir déficit gerado por gastos de custeio/capital, clique em "+ Lançamento de Rendimento" e escolha o Tipo <b>"Uso p/ déficit"</b> (categoria Rendimento Financeiro).</span></div>
         <div style="margin-bottom:16px"><button class="btn btn-primary" onclick="cefOpenModal(null,'RENDIMENTO')">+ Lançamento de Rendimento</button></div>
         <div class="stats-grid" id="cef-rend-stats"></div>
         <div class="table-wrap" style="margin-top:16px">
@@ -4958,6 +4958,7 @@ function showPage(id) {
   if (id === &#x27;anx2&#x27;) inicializarAcoes();
   if (id === &#x27;anx3&#x27;) renderAnx3Despesas();
   if (id === &#x27;capa&#x27;) gerarCapa();
+  montarControlesFonte();
 }
 
 // ==================== AÇÕES MDE (ANX2) ====================
@@ -5703,6 +5704,7 @@ function ajustarFonteDoc(docId, delta) {
   if (!coube) alert(&#x27;Mesmo com a fonte em &#x27; + Math.round(ZOOM_MIN * 100) + &#x27;% este documento não cabe em 1 página. Ele será impresso em 2 páginas.&#x27;);
 }
 function montarControlesFonte() {
+  if (document.querySelector(&#x27;.fonte-ctl&#x27;)) return;
   const st = document.createElement(&#x27;style&#x27;);
   st.textContent = &#x27;.fonte-ctl{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding-right:10px;border-right:1px solid rgba(0,0,0,.15)}.fonte-ctl .zv{min-width:40px;text-align:center;font-size:12px;font-weight:600}&#x27;;
   document.head.appendChild(st);
@@ -5876,6 +5878,7 @@ function escAttr(s) {
 
 // ==================== START ====================
 montarControlesFonte();
+window.addEventListener(&#x27;load&#x27;, montarControlesFonte);
 init();
 &lt;/script&gt;
 &lt;/body&gt;
@@ -15278,7 +15281,21 @@ function cefOpenModal(id, presetCategoria) {
     document.getElementById('cl-historico').value = '';
     document.getElementById('cl-saldo-extrato').value = '';
   }
+  cefAtualizaRotuloTipo();
   document.getElementById('modal-cef-lancamento').classList.add('open');
+}
+// Rótulos do campo Tipo conforme a categoria (Rendimento: D = "Uso p/ déficit")
+function cefAtualizaRotuloTipo() {
+  const cat = document.getElementById('cl-categoria').value;
+  const sel = document.getElementById('cl-tipo');
+  const oD = sel.querySelector('option[value="D"]'), oC = sel.querySelector('option[value="C"]');
+  if (cat === 'RENDIMENTO') {
+    oD.textContent = 'Uso p/ déficit (saída do rendimento)';
+    oC.textContent = 'Crédito (rendimento da aplicação)';
+  } else {
+    oD.textContent = 'Débito (saída)';
+    oC.textContent = 'Crédito (entrada)';
+  }
 }
 function cefEditarLancamento(id) { cefOpenModal(id); }
 function cefCloseModal() { document.getElementById('modal-cef-lancamento').classList.remove('open'); cefEditId = null; }
@@ -16506,7 +16523,7 @@ function pgMostrarToast(msg) {
     <div class="form-grid" style="margin-bottom:14px">
       <div class="field">
         <label>Categoria</label>
-        <select id="cl-categoria" style="width:100%">
+        <select id="cl-categoria" style="width:100%" onchange="cefAtualizaRotuloTipo()">
           <option value="RECEITA_FME">Receita — Fundo Municipal de Educação</option>
           <option value="CUSTEIO">Custeio</option>
           <option value="CUSTEIO_GEA">Custeio / GEA</option>
