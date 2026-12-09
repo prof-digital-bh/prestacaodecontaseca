@@ -1757,10 +1757,9 @@
   .fed-month-card .mrow .lbl { color: var(--text-muted); }
   .fed-month-card .mrow .val { font-family: 'DM Mono', monospace; }
   .fed-month-card .saldo-line { border-top: 1px dashed var(--border); margin-top: 5px; padding-top: 5px; font-weight: 600; }
-  .cef-contab-btn { display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:20px; cursor:pointer; border:1px solid; user-select:none; transition:filter .15s; }
-  .cef-contab-btn:hover { filter:brightness(1.15); }
-  .cef-contab-btn.on  { background:rgba(56,217,169,0.12); color:var(--accent2); border-color:rgba(56,217,169,0.35); }
-  .cef-contab-btn.off { background:rgba(240,80,96,0.12); color:var(--accent-red); border-color:rgba(240,80,96,0.4); }
+  .cef-contab-btn { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; font-size:11px; line-height:1; border-radius:50%; cursor:pointer; border:1px solid var(--border); color:var(--text-dim); background:transparent; user-select:none; opacity:.55; transition:opacity .15s, color .15s, border-color .15s; vertical-align:middle; }
+  .cef-contab-btn:hover { opacity:1; color:var(--accent); border-color:var(--accent); }
+  .cef-contab-btn.off { opacity:1; color:var(--accent-red); border-color:var(--accent-red); }
   tr.cef-row-ign td { opacity:.6; }
   tr.cef-row-ign td .cef-contab-btn { opacity:1; }
   tr.cef-row-ign td.text-right.mono { text-decoration:line-through; }
@@ -15158,7 +15157,7 @@ function cefHistoricoCalculado(contaId) {
 function cefBtnContab(l) {
   if (!cefEhRendNegativo(l)) return '';
   const off = cefIgnorado(l);
-  return `<span class="cef-contab-btn ${off ? 'off' : 'on'}" onclick="cefToggleContab(${l.id})" title="${off ? 'Este valor NÃO está sendo contabilizado no extrato. Clique para voltar a contabilizar.' : 'Este valor está sendo contabilizado no extrato. Clique para desabilitar a contabilização.'}">${off ? '⛔ Não contabilizado — reativar' : '✓ Contabilizado — desabilitar'}</span>`;
+  return `<span class="cef-contab-btn ${off ? 'off' : 'on'}" onclick="cefToggleContab(${l.id})" title="${off ? 'Não contabilizado no extrato — clique para voltar a contabilizar' : 'Contabilizado no extrato — clique para desabilitar a contabilização'}">${off ? '⊘' : '✓'}</span>`;
 }
 async function cefToggleContab(id) {
   const l = cefLanc.find(x => String(x.id) === String(id));
@@ -15324,7 +15323,7 @@ function cefRenderLancamentos() {
     return `<tr${ign ? ' class="cef-row-ign"' : ''}>
       <td class="mono">${fmtDate(l.data_mov)}</td>
       <td class="mono">${l.nr_doc || '—'}</td>
-      <td>${l.historico || '—'}${cefBtnContab(l) ? '<div style="margin-top:4px">' + cefBtnContab(l) + '</div>' : ''}</td>
+      <td>${l.historico || '—'}${cefBtnContab(l) ? ' ' + cefBtnContab(l) : ''}</td>
       <td>${l.contraparte_nome || '—'}${l.contraparte_doc ? '<div style="font-size:11px;color:var(--text-dim)">' + l.contraparte_doc + '</div>' : ''}</td>
       <td><span class="badge ${CEF_CAT_BADGE[cat] || 'badge-gray'}">${CEF_CAT_LABEL[cat] || cat}</span></td>
       <td class="text-right mono" style="color:${l.tipo === 'D' ? 'var(--accent-red)' : 'var(--accent2)'}">${l.tipo === 'D' ? '-' : '+'} ${fmtMoney(Number(l.valor) || 0)}${ign ? '<div style="font-size:10px;color:var(--text-dim)">não contabilizado</div>' : ''}</td>
@@ -15586,7 +15585,7 @@ function cefRenderExtrato() {
     const divergente = diverg(l);
     rows.push(`<tr${l.ignorado ? ' class="cef-row-ign"' : (divergente ? ' style="background:rgba(240,80,96,0.08)"' : '')}>
       <td class="mono">${fmtDate(l.data_mov)}</td>
-      <td>${l.historico || '—'}${l.contraparte_nome ? '<div style="font-size:11px;color:var(--text-dim)">' + l.contraparte_nome + '</div>' : ''}${cefBtnContab(l) ? '<div style="margin-top:4px">' + cefBtnContab(l) + '</div>' : ''}</td>
+      <td>${l.historico || '—'}${l.contraparte_nome ? '<div style="font-size:11px;color:var(--text-dim)">' + l.contraparte_nome + '</div>' : ''}${cefBtnContab(l) ? ' ' + cefBtnContab(l) : ''}</td>
       <td class="mono">${l.nr_doc || '—'}</td>
       <td><span class="badge ${l.tipo === 'D' ? 'badge-orange' : 'badge-green'}">${l.tipo === 'D' ? 'D' : 'C'}</span></td>
       <td class="text-right mono" style="color:var(--accent2)">${entrada ? fmtMoney(entrada) : '—'}</td>
@@ -15802,7 +15801,7 @@ function cefRenderRendimentos() {
     const c = cefContaById(l.conta_id);
     const ign = cefIgnorado(l);
     return `<tr${ign ? ' class="cef-row-ign"' : ''}><td class="mono">${fmtDate(l.data_mov)}</td><td>${cefContaLabel(c)}</td><td class="mono">${l.nr_doc || '—'}</td>
-      <td>${l.historico || l.contraparte_nome || '—'}${cefBtnContab(l) ? '<div style="margin-top:4px">' + cefBtnContab(l) + '</div>' : ''}</td>
+      <td>${l.historico || l.contraparte_nome || '—'}${cefBtnContab(l) ? ' ' + cefBtnContab(l) : ''}</td>
       <td><span class="badge ${l.tipo === 'D' ? 'badge-orange' : 'badge-green'}">${l.tipo === 'D' ? 'Uso p/ déficit' : 'Crédito'}</span></td>
       <td class="text-right mono" style="color:${l.tipo === 'D' ? 'var(--accent-red)' : 'var(--accent2)'}">${l.tipo === 'D' ? '-' : '+'} ${fmtMoney(Number(l.valor) || 0)}${ign ? '<div style="font-size:10px;color:var(--text-dim)">não contabilizado</div>' : ''}</td>
       <td><span style="color:var(--text-dim);cursor:pointer;font-size:12px;margin-right:8px" onclick="cefEditarLancamento(${l.id})">Editar</span><span style="color:var(--text-dim);cursor:pointer;font-size:12px" onclick="cefExcluirLancamento(${l.id})">Excluir</span></td></tr>`;
