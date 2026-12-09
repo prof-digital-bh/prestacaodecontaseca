@@ -2349,37 +2349,17 @@
 
       <!-- LANÇAMENTOS -->
       <div class="fed-panel" id="cef-lanc">
-        <div class="form-grid form-grid-4" style="margin-bottom:16px">
-          <div class="field">
-            <label>Conta CEF</label>
-            <select id="cef-f-conta" onchange="cefRenderLancamentos()"><option value="">Todas as contas</option></select>
+        <div class="cef-fbar">
+          <select id="cef-f-conta" title="Conta CEF" onchange="cefRenderLancamentos()"><option value="">Todas as contas</option></select>
+          <select id="cef-f-ano" title="Ano" onchange="cefOnFiltroPeriodo('f')"><option value="">Todos os anos</option></select>
+          <select id="cef-f-mes" title="Mês" onchange="cefOnFiltroPeriodo('f')"><option value="">Mês</option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
+          <div class="cef-seg" id="cef-f-seg" title="Mês: só as movimentações do mês · Parcial: acumulado de janeiro até o mês marcado">
+            <button type="button" data-v="mes" class="on" onclick="cefSetModo('f','mes')">Mês</button>
+            <button type="button" data-v="parcial" onclick="cefSetModo('f','parcial')">Parcial</button>
           </div>
-          <div class="field">
-            <label>Ano</label>
-            <select id="cef-f-ano" onchange="cefRenderLancamentos()"><option value="">Todos os anos</option></select>
-          </div>
-          <div class="field">
-            <label>Mês</label>
-            <select id="cef-f-mes" onchange="cefRenderLancamentos()">
-              <option value="">Todos os meses</option>
-              <option value="1">Janeiro</option>
-              <option value="2">Fevereiro</option>
-              <option value="3">Março</option>
-              <option value="4">Abril</option>
-              <option value="5">Maio</option>
-              <option value="6">Junho</option>
-              <option value="7">Julho</option>
-              <option value="8">Agosto</option>
-              <option value="9">Setembro</option>
-              <option value="10">Outubro</option>
-              <option value="11">Novembro</option>
-              <option value="12">Dezembro</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Categoria</label>
-            <select id="cef-f-categoria" onchange="cefRenderLancamentos()">
-              <option value="">Todas as categorias</option>
+          <input type="hidden" id="cef-f-modo" value="mes">
+          <select id="cef-f-categoria" title="Categoria" onchange="cefRenderLancamentos()">
+              <option value="">Categoria: todas</option>
               <option value="RECEITA_FME">Receita — Fundo Municipal de Educação</option>
               <option value="CUSTEIO">Custeio</option>
               <option value="CUSTEIO_GEA">Custeio / GEA</option>
@@ -2391,17 +2371,14 @@
               <option value="ESTORNO">Estorno</option>
               <option value="OUTROS">Outros</option>
             </select>
-          </div>
-          <div class="field">
-            <label>Débito / Crédito</label>
-            <select id="cef-f-tipo" onchange="cefRenderLancamentos()">
-              <option value="">Débito e crédito</option>
-              <option value="C">Somente crédito (entradas)</option>
-              <option value="D">Somente débito (saídas)</option>
-            </select>
-          </div>
+          <select id="cef-f-tipo" title="Débito / Crédito" onchange="cefRenderLancamentos()">
+            <option value="">Débito e crédito</option>
+            <option value="C">Somente crédito</option>
+            <option value="D">Somente débito</option>
+          </select>
+          <span class="cef-spacer"></span>
+          <button class="btn btn-ghost" onclick="cefImprimir('lanc')">🖨 Imprimir</button>
         </div>
-        <div style="margin-bottom:16px"><button class="btn btn-secondary" onclick="cefImprimir('lanc')">🖨 Imprimir lançamentos</button></div>
         <div class="stats-grid" id="cef-lanc-resumo" style="margin-bottom:16px"></div>
         <div class="table-wrap">
           <table>
@@ -2434,31 +2411,23 @@
 
       <!-- EXTRATO / CONCILIAÇÃO -->
       <div class="fed-panel" id="cef-extrato">
-        <div class="form-grid form-grid-4" style="margin-bottom:12px">
-          <div class="field">
-            <label>Conta CEF</label>
-            <select id="cef-e-conta" onchange="cefRenderExtrato()"></select>
+        <div class="cef-fbar">
+          <select id="cef-e-conta" title="Conta CEF" onchange="cefRenderExtrato()"></select>
+          <select id="cef-e-ano" title="Ano" onchange="cefOnFiltroPeriodo('e')"></select>
+          <select id="cef-e-mes" title="Mês" onchange="cefOnFiltroPeriodo('e')"><option value="">Mês</option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
+          <div class="cef-seg" id="cef-e-seg" title="Mês: só as movimentações do mês · Parcial: acumulado de janeiro até o mês marcado">
+            <button type="button" data-v="mes" class="on" onclick="cefSetModo('e','mes')">Mês</button>
+            <button type="button" data-v="parcial" onclick="cefSetModo('e','parcial')">Parcial</button>
           </div>
-          <div class="field">
-            <label>Ano</label>
-            <select id="cef-e-ano" onchange="cefRenderExtrato()"></select>
-          </div>
-          <div class="field">
-            <label>Mês</label>
-            <select id="cef-e-mes" onchange="cefRenderExtrato()">
-              <option value="">Todos os meses</option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Débito / Crédito</label>
-            <select id="cef-e-tipo" onchange="cefRenderExtrato()">
-              <option value="">Débito e crédito</option>
-              <option value="C">Somente crédito (entradas)</option>
-              <option value="D">Somente débito (saídas)</option>
-            </select>
-          </div>
+          <input type="hidden" id="cef-e-modo" value="mes">
+          <select id="cef-e-tipo" title="Débito / Crédito" onchange="cefRenderExtrato()">
+            <option value="">Débito e crédito</option>
+            <option value="C">Somente crédito</option>
+            <option value="D">Somente débito</option>
+          </select>
+          <span class="cef-spacer"></span>
+          <button class="btn btn-ghost" onclick="cefImprimir('extrato')">🖨 Imprimir</button>
         </div>
-        <div style="margin-bottom:16px"><button class="btn btn-secondary" onclick="cefImprimir('extrato')">🖨 Imprimir extrato</button></div>
         <div class="stats-grid" id="cef-e-resumo" style="margin-bottom:16px"></div>
         <div class="table-wrap">
           <table>
@@ -3841,6 +3810,19 @@ body {
 .field { display: flex; flex-direction: column; gap: 5px; }
 label { font-size: 11.5px; font-weight: 500; color: var(--ink2); }
 .field-hint { font-size: 10px; color: var(--ink3); }
+
+/* ── CEF: filtros discretos ── */
+.cef-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}
+.cef-fbar select{font-size:11.5px;padding:4px 8px;height:28px;background:transparent;color:var(--text-muted);border:1px solid var(--border);border-radius:6px;max-width:190px}
+.cef-fbar select:hover{border-color:var(--border-light)}
+.cef-fbar select:focus{border-color:var(--accent);color:var(--text)}
+.cef-seg{display:none;border:1px solid var(--border);border-radius:6px;overflow:hidden;height:28px}
+.cef-seg.show{display:inline-flex}
+.cef-seg button{border:0;background:transparent;color:var(--text-dim);font-size:11px;padding:0 10px;cursor:pointer;font-family:inherit}
+.cef-seg button+button{border-left:1px solid var(--border)}
+.cef-seg button.on{background:var(--surface3);color:var(--text);font-weight:600}
+.cef-fbar .cef-spacer{flex:1}
+.cef-fbar .btn{font-size:11.5px;padding:4px 10px;height:28px}
 
 input, select, textarea {
   background: var(--surface2);
@@ -15229,6 +15211,37 @@ function cefRenderContas() {
 }
 
 // ── LANÇAMENTOS (lista) ──────────────────────────────────
+// ── Filtro de período: "Mês" (só o mês) ou "Parcial" (acumulado de janeiro até o mês) ──
+function cefModoAtual(p) {
+  const ano = document.getElementById('cef-' + p + '-ano').value;
+  const mes = document.getElementById('cef-' + p + '-mes').value;
+  const modo = document.getElementById('cef-' + p + '-modo').value;
+  return (modo === 'parcial' && ano && mes) ? 'parcial' : 'mes';
+}
+function cefMesOk(m, mes, modo) {
+  if (!mes) return true;
+  return modo === 'parcial' ? m <= Number(mes) : m === Number(mes);
+}
+function cefSyncSeg(p) {
+  const ano = document.getElementById('cef-' + p + '-ano').value;
+  const mes = document.getElementById('cef-' + p + '-mes').value;
+  const seg = document.getElementById('cef-' + p + '-seg');
+  const hid = document.getElementById('cef-' + p + '-modo');
+  const mostrar = !!(ano && mes);
+  seg.classList.toggle('show', mostrar);
+  if (!mostrar) hid.value = 'mes';
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === hid.value));
+}
+function cefSetModo(p, v) {
+  document.getElementById('cef-' + p + '-modo').value = v;
+  cefSyncSeg(p);
+  p === 'e' ? cefRenderExtrato() : cefRenderLancamentos();
+}
+function cefOnFiltroPeriodo(p) {
+  cefSyncSeg(p);
+  p === 'e' ? cefRenderExtrato() : cefRenderLancamentos();
+}
+
 function cefLancFiltrados() {
   const fc = document.getElementById('cef-f-conta').value, fa = document.getElementById('cef-f-ano').value,
         fm = document.getElementById('cef-f-mes').value, fcat = document.getElementById('cef-f-categoria').value,
@@ -15236,7 +15249,8 @@ function cefLancFiltrados() {
   let list = [...cefLanc];
   if (fc) list = list.filter(l => String(l.conta_id) === String(fc));
   if (fa) list = list.filter(l => Number(String(l.data_mov).slice(0, 4)) === Number(fa));
-  if (fm) list = list.filter(l => Number(String(l.data_mov).slice(5, 7)) === Number(fm));
+  const fmodo = cefModoAtual('f');
+  if (fm) list = list.filter(l => cefMesOk(Number(String(l.data_mov).slice(5, 7)), fm, fmodo));
   if (fcat) list = list.filter(l => l.categoria === fcat);
   if (ftipo) list = list.filter(l => l.tipo === ftipo);
   list.sort((a, b) => b.data_mov < a.data_mov ? -1 : (b.data_mov > a.data_mov ? 1 : Number(b.id) - Number(a.id)));
@@ -15247,6 +15261,7 @@ function cefRenderLancamentos() {
   if (selC.options.length <= 1) cefFillContaSelect(selC, true);
   if (selA.options.length <= 1) cefFillAnoSelect(selA, true);
 
+  cefSyncSeg('f');
   const list = cefLancFiltrados();
   const totC = list.filter(l => l.tipo === 'C').reduce((t, l) => t + (Number(l.valor) || 0), 0);
   const totD = list.filter(l => l.tipo === 'D').reduce((t, l) => t + (Number(l.valor) || 0), 0);
@@ -15450,12 +15465,14 @@ function cefExtratoDados() {
   const ano = selA.value;
   const mes = document.getElementById('cef-e-mes').value;
   const tipo = document.getElementById('cef-e-tipo').value;
+  cefSyncSeg('e');
+  const modo = cefModoAtual('e');
 
   const conta = cefContaById(contaId);
   const hist = cefHistoricoCalculado(contaId);
   const periodo = hist.filter(l => {
     const y = String(l.data_mov).slice(0, 4), m = Number(String(l.data_mov).slice(5, 7));
-    return (!ano || y === String(ano)) && (!mes || m === Number(mes));
+    return (!ano || y === String(ano)) && cefMesOk(m, mes, modo);
   });
 
   let saldoAnterior = null, dataAnterior = null, saldoFinal = null, ehSaldoInicial = false;
@@ -15469,7 +15486,7 @@ function cefExtratoDados() {
   const totC = rows.filter(l => l.tipo === 'C').reduce((t, l) => t + (Number(l.valor) || 0), 0);
   const totD = rows.filter(l => l.tipo === 'D').reduce((t, l) => t + (Number(l.valor) || 0), 0);
   const diverg = l => l.saldo_extrato != null && Math.abs(Number(l.saldo_extrato) - l.saldo_calculado) > 0.01;
-  return { conta, ano, mes, tipo, rows, totC, totD, saldoAnterior, dataAnterior, saldoFinal, ehSaldoInicial,
+  return { conta, ano, mes, modo, tipo, rows, totC, totD, saldoAnterior, dataAnterior, saldoFinal, ehSaldoInicial,
            nDiverg: rows.filter(diverg).length, diverg };
 }
 
@@ -15523,7 +15540,8 @@ function cefImprimir(modo) {
   const emitido = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   let titulo, contaTxt, periodoTxt, filtros = [], resumo, thead, tbody, tfoot, qtd, conta, usaSaldoBanco = false;
 
-  const periodoDe = (ano, mes) => {
+  const periodoDe = (ano, mes, modo) => {
+    if (ano && mes && modo === 'parcial') return 'Parcial: ' + (Number(mes) === 1 ? 'Janeiro' : 'Janeiro a ' + CEF_MESES_FULL[Number(mes) - 1]) + ' de ' + ano + ' (acumulado)';
     if (ano && mes) return CEF_MESES_FULL[Number(mes) - 1] + ' de ' + ano;
     if (ano) return 'Ano de ' + ano;
     if (mes) return CEF_MESES_FULL[Number(mes) - 1] + ' (todos os anos)';
@@ -15536,7 +15554,7 @@ function cefImprimir(modo) {
     if (!d) return;
     if (!d.rows.length) { alert('Não há lançamentos neste filtro para imprimir.'); return; }
     conta = d.conta; titulo = 'Extrato de Conta Corrente — Conciliação';
-    periodoTxt = periodoDe(d.ano, d.mes);
+    periodoTxt = periodoDe(d.ano, d.mes, d.modo);
     filtros.push(['Movimentação', cefTipoLabel(d.tipo)]);
     usaSaldoBanco = d.rows.some(l => l.saldo_extrato != null);
     qtd = d.rows.length;
@@ -15574,7 +15592,7 @@ function cefImprimir(modo) {
     const fa = document.getElementById('cef-f-ano').value, fm = document.getElementById('cef-f-mes').value;
     const fcat = document.getElementById('cef-f-categoria').value, ftipo = document.getElementById('cef-f-tipo').value;
     titulo = 'Relação de Lançamentos';
-    periodoTxt = periodoDe(fa, fm);
+    periodoTxt = periodoDe(fa, fm, cefModoAtual('f'));
     filtros.push(['Categoria', fcat ? (CEF_CAT_LABEL[fcat] || fcat) : 'Todas as categorias']);
     filtros.push(['Movimentação', cefTipoLabel(ftipo)]);
     qtd = list.length;
