@@ -2392,7 +2392,17 @@
               <option value="OUTROS">Outros</option>
             </select>
           </div>
+          <div class="field">
+            <label>Débito / Crédito</label>
+            <select id="cef-f-tipo" onchange="cefRenderLancamentos()">
+              <option value="">Débito e crédito</option>
+              <option value="C">Somente crédito (entradas)</option>
+              <option value="D">Somente débito (saídas)</option>
+            </select>
+          </div>
         </div>
+        <div style="margin-bottom:16px"><button class="btn btn-secondary" onclick="cefImprimir('lanc')">🖨 Imprimir lançamentos</button></div>
+        <div class="stats-grid" id="cef-lanc-resumo" style="margin-bottom:16px"></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Data</th><th>Nº Doc</th><th>Histórico</th><th>Contraparte</th><th>Categoria</th><th class="text-right">Valor</th><th></th></tr></thead>
@@ -2424,7 +2434,7 @@
 
       <!-- EXTRATO / CONCILIAÇÃO -->
       <div class="fed-panel" id="cef-extrato">
-        <div class="form-grid" style="margin-bottom:16px">
+        <div class="form-grid form-grid-4" style="margin-bottom:12px">
           <div class="field">
             <label>Conta CEF</label>
             <select id="cef-e-conta" onchange="cefRenderExtrato()"></select>
@@ -2433,10 +2443,26 @@
             <label>Ano</label>
             <select id="cef-e-ano" onchange="cefRenderExtrato()"></select>
           </div>
+          <div class="field">
+            <label>Mês</label>
+            <select id="cef-e-mes" onchange="cefRenderExtrato()">
+              <option value="">Todos os meses</option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Débito / Crédito</label>
+            <select id="cef-e-tipo" onchange="cefRenderExtrato()">
+              <option value="">Débito e crédito</option>
+              <option value="C">Somente crédito (entradas)</option>
+              <option value="D">Somente débito (saídas)</option>
+            </select>
+          </div>
         </div>
+        <div style="margin-bottom:16px"><button class="btn btn-secondary" onclick="cefImprimir('extrato')">🖨 Imprimir extrato</button></div>
+        <div class="stats-grid" id="cef-e-resumo" style="margin-bottom:16px"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Data</th><th>Histórico</th><th>Nº Doc</th><th class="text-right">Entrada</th><th class="text-right">Saída</th><th class="text-right">Saldo calculado</th><th class="text-right">Saldo do extrato</th></tr></thead>
+            <thead><tr><th>Data</th><th>Histórico</th><th>Nº Doc</th><th>D/C</th><th class="text-right">Entrada</th><th class="text-right">Saída</th><th class="text-right">Saldo calculado</th><th class="text-right">Saldo do extrato</th></tr></thead>
             <tbody id="cef-tbl-extrato"></tbody>
           </table>
         </div>
@@ -15203,18 +15229,32 @@ function cefRenderContas() {
 }
 
 // ── LANÇAMENTOS (lista) ──────────────────────────────────
-function cefRenderLancamentos() {
-  const selC = document.getElementById('cef-f-conta'), selA = document.getElementById('cef-f-ano');
-  if (selC.options.length <= 1) cefFillContaSelect(selC, true);
-  if (selA.options.length <= 1) cefFillAnoSelect(selA, true);
-
-  const fc = selC.value, fa = selA.value, fm = document.getElementById('cef-f-mes').value, fcat = document.getElementById('cef-f-categoria').value;
+function cefLancFiltrados() {
+  const fc = document.getElementById('cef-f-conta').value, fa = document.getElementById('cef-f-ano').value,
+        fm = document.getElementById('cef-f-mes').value, fcat = document.getElementById('cef-f-categoria').value,
+        ftipo = document.getElementById('cef-f-tipo').value;
   let list = [...cefLanc];
   if (fc) list = list.filter(l => String(l.conta_id) === String(fc));
   if (fa) list = list.filter(l => Number(String(l.data_mov).slice(0, 4)) === Number(fa));
   if (fm) list = list.filter(l => Number(String(l.data_mov).slice(5, 7)) === Number(fm));
   if (fcat) list = list.filter(l => l.categoria === fcat);
+  if (ftipo) list = list.filter(l => l.tipo === ftipo);
   list.sort((a, b) => b.data_mov < a.data_mov ? -1 : (b.data_mov > a.data_mov ? 1 : Number(b.id) - Number(a.id)));
+  return list;
+}
+function cefRenderLancamentos() {
+  const selC = document.getElementById('cef-f-conta'), selA = document.getElementById('cef-f-ano');
+  if (selC.options.length <= 1) cefFillContaSelect(selC, true);
+  if (selA.options.length <= 1) cefFillAnoSelect(selA, true);
+
+  const list = cefLancFiltrados();
+  const totC = list.filter(l => l.tipo === 'C').reduce((t, l) => t + (Number(l.valor) || 0), 0);
+  const totD = list.filter(l => l.tipo === 'D').reduce((t, l) => t + (Number(l.valor) || 0), 0);
+  document.getElementById('cef-lanc-resumo').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total de créditos</div><div class="stat-value" style="color:var(--accent2)">${fmtMoney(totC)}</div></div>
+    <div class="stat-card"><div class="stat-label">Total de débitos</div><div class="stat-value" style="color:var(--accent-red)">${fmtMoney(totD)}</div></div>
+    <div class="stat-card"><div class="stat-label">Resultado (créditos − débitos)</div><div class="stat-value" style="color:${totC - totD >= 0 ? 'var(--accent2)' : 'var(--accent-red)'}">${fmtMoney(totC - totD)}</div></div>
+    <div class="stat-card"><div class="stat-label">Nº de lançamentos</div><div class="stat-value">${list.length}</div></div>`;
 
   document.getElementById('cef-tbl-lanc').innerHTML = list.map(l => {
     const cat = l.categoria || 'OUTROS';
@@ -15389,42 +15429,254 @@ function cefRenderMensal() {
 }
 
 // ── EXTRATO / CONCILIAÇÃO ────────────────────────────────
-function cefRenderExtrato() {
+const CEF_MESES_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function cefEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function cefNum(v) {
+  return Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function cefTipoLabel(t) {
+  return t === 'C' ? 'Somente crédito (entradas)' : (t === 'D' ? 'Somente débito (saídas)' : 'Débito e crédito');
+}
+
+// Reúne tudo o que o Extrato / Conciliação precisa (tela e impressão usam a mesma fonte).
+function cefExtratoDados() {
   const selC = document.getElementById('cef-e-conta'), selA = document.getElementById('cef-e-ano');
   if (!selC.options.length) cefFillContaSelect(selC, false);
   if (!selA.options.length) cefFillAnoSelect(selA, true);
-  if (!cefContas.length) return;
+  if (!cefContas.length) return null;
   const contaId = selC.value || cefContas[0].id; selC.value = contaId;
   const ano = selA.value;
+  const mes = document.getElementById('cef-e-mes').value;
+  const tipo = document.getElementById('cef-e-tipo').value;
 
-  const c = cefContaById(contaId);
-  let hist = cefHistoricoCalculado(contaId);
-  if (ano) hist = hist.filter(l => String(l.data_mov).slice(0, 4) === String(ano));
+  const conta = cefContaById(contaId);
+  const hist = cefHistoricoCalculado(contaId);
+  const periodo = hist.filter(l => {
+    const y = String(l.data_mov).slice(0, 4), m = Number(String(l.data_mov).slice(5, 7));
+    return (!ano || y === String(ano)) && (!mes || m === Number(mes));
+  });
 
-  const rows = [`<tr>
-      <td class="mono">${fmtDate(c.data_saldo_inicial)}</td>
-      <td>Saldo inicial cadastrado</td><td>—</td>
+  let saldoAnterior = null, dataAnterior = null, saldoFinal = null, ehSaldoInicial = false;
+  if (periodo.length) {
+    const idx = hist.indexOf(periodo[0]);
+    if (idx > 0) { saldoAnterior = hist[idx - 1].saldo_calculado; dataAnterior = hist[idx - 1].data_mov; }
+    else { saldoAnterior = Number(conta.saldo_inicial) || 0; dataAnterior = conta.data_saldo_inicial; ehSaldoInicial = true; }
+    saldoFinal = periodo[periodo.length - 1].saldo_calculado;
+  }
+  const rows = periodo.filter(l => !tipo || l.tipo === tipo);
+  const totC = rows.filter(l => l.tipo === 'C').reduce((t, l) => t + (Number(l.valor) || 0), 0);
+  const totD = rows.filter(l => l.tipo === 'D').reduce((t, l) => t + (Number(l.valor) || 0), 0);
+  const diverg = l => l.saldo_extrato != null && Math.abs(Number(l.saldo_extrato) - l.saldo_calculado) > 0.01;
+  return { conta, ano, mes, tipo, rows, totC, totD, saldoAnterior, dataAnterior, saldoFinal, ehSaldoInicial,
+           nDiverg: rows.filter(diverg).length, diverg };
+}
+
+function cefRenderExtrato() {
+  const d = cefExtratoDados();
+  if (!d) return;
+  const { conta: c, rows: hist, totC, totD, saldoAnterior, saldoFinal, ehSaldoInicial, dataAnterior, diverg } = d;
+
+  document.getElementById('cef-e-resumo').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Saldo anterior</div><div class="stat-value">${saldoAnterior != null ? fmtMoney(saldoAnterior) : '—'}</div></div>
+    <div class="stat-card"><div class="stat-label">Total de créditos</div><div class="stat-value" style="color:var(--accent2)">${fmtMoney(totC)}</div></div>
+    <div class="stat-card"><div class="stat-label">Total de débitos</div><div class="stat-value" style="color:var(--accent-red)">${fmtMoney(totD)}</div></div>
+    <div class="stat-card"><div class="stat-label">Saldo ao final do período</div><div class="stat-value" style="color:var(--accent2)">${saldoFinal != null ? fmtMoney(saldoFinal) : '—'}</div>${d.tipo ? '<div class="stat-meta">Considera todos os lançamentos do período</div>' : ''}</div>`;
+
+  const rows = [];
+  if (saldoAnterior != null) {
+    rows.push(`<tr>
+      <td class="mono">${fmtDate(dataAnterior)}</td>
+      <td>${ehSaldoInicial ? 'Saldo inicial cadastrado' : 'Saldo anterior ao período'}</td><td>—</td><td>—</td>
       <td class="text-right">—</td><td class="text-right">—</td>
-      <td class="text-right mono" style="font-weight:600">${fmtMoney(c.saldo_inicial)}</td>
+      <td class="text-right mono" style="font-weight:600">${fmtMoney(saldoAnterior)}</td>
       <td class="text-right mono">—</td>
-    </tr>`];
-
+    </tr>`);
+  }
   hist.forEach(l => {
     const v = Number(l.valor) || 0;
     const entrada = l.tipo === 'C' ? v : 0;
     const saida = l.tipo === 'D' ? v : 0;
-    const divergente = l.saldo_extrato != null && Math.abs(Number(l.saldo_extrato) - l.saldo_calculado) > 0.01;
+    const divergente = diverg(l);
     rows.push(`<tr${divergente ? ' style="background:rgba(240,80,96,0.08)"' : ''}>
       <td class="mono">${fmtDate(l.data_mov)}</td>
       <td>${l.historico || '—'}${l.contraparte_nome ? '<div style="font-size:11px;color:var(--text-dim)">' + l.contraparte_nome + '</div>' : ''}</td>
       <td class="mono">${l.nr_doc || '—'}</td>
+      <td><span class="badge ${l.tipo === 'D' ? 'badge-orange' : 'badge-green'}">${l.tipo === 'D' ? 'D' : 'C'}</span></td>
       <td class="text-right mono" style="color:var(--accent2)">${entrada ? fmtMoney(entrada) : '—'}</td>
       <td class="text-right mono" style="color:var(--accent-red)">${saida ? fmtMoney(saida) : '—'}</td>
       <td class="text-right mono" style="font-weight:600">${fmtMoney(l.saldo_calculado)}</td>
       <td class="text-right mono" style="${divergente ? 'color:var(--accent-red);font-weight:600' : 'color:var(--text-dim)'}">${l.saldo_extrato != null ? fmtMoney(l.saldo_extrato) + (divergente ? ' ⚠' : '') : '—'}</td>
     </tr>`);
   });
+  if (!hist.length) {
+    rows.push(`<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:24px">Nenhum lançamento neste filtro.</td></tr>`);
+  }
   document.getElementById('cef-tbl-extrato').innerHTML = rows.join('');
+}
+
+// ── IMPRESSÃO PROFISSIONAL (Extrato / Lançamentos) ───────
+function cefImprimir(modo) {
+  if (!cefLoaded || !cefContas.length) { alert('Aguarde o carregamento dos dados do Extrato CEF e tente novamente.'); return; }
+  const agora = new Date();
+  const emitido = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  let titulo, contaTxt, periodoTxt, filtros = [], resumo, thead, tbody, tfoot, qtd, conta, usaSaldoBanco = false;
+
+  const periodoDe = (ano, mes) => {
+    if (ano && mes) return CEF_MESES_FULL[Number(mes) - 1] + ' de ' + ano;
+    if (ano) return 'Ano de ' + ano;
+    if (mes) return CEF_MESES_FULL[Number(mes) - 1] + ' (todos os anos)';
+    return 'Todo o período';
+  };
+  const pill = t => `<span class="pill ${t === 'D' ? 'pd' : 'pc'}">${t === 'D' ? 'Débito' : 'Crédito'}</span>`;
+
+  if (modo === 'extrato') {
+    const d = cefExtratoDados();
+    if (!d) return;
+    if (!d.rows.length) { alert('Não há lançamentos neste filtro para imprimir.'); return; }
+    conta = d.conta; titulo = 'Extrato de Conta Corrente — Conciliação';
+    periodoTxt = periodoDe(d.ano, d.mes);
+    filtros.push(['Movimentação', cefTipoLabel(d.tipo)]);
+    usaSaldoBanco = d.rows.some(l => l.saldo_extrato != null);
+    qtd = d.rows.length;
+    resumo = [
+      ['Saldo anterior', d.saldoAnterior != null ? 'R$ ' + cefNum(d.saldoAnterior) : '—', ''],
+      ['Total de créditos', 'R$ ' + cefNum(d.totC), 'pos'],
+      ['Total de débitos', 'R$ ' + cefNum(d.totD), 'neg'],
+      ['Saldo ao final do período', d.saldoFinal != null ? 'R$ ' + cefNum(d.saldoFinal) : '—', 'strong']
+    ];
+    thead = `<tr><th style="width:68px">Data</th><th>Histórico / Contraparte</th><th style="width:80px">Nº Doc</th><th style="width:62px">D/C</th>
+      <th class="r" style="width:96px">Crédito (R$)</th><th class="r" style="width:96px">Débito (R$)</th><th class="r" style="width:104px">Saldo (R$)</th>${usaSaldoBanco ? '<th class="r" style="width:104px">Saldo banco (R$)</th>' : ''}</tr>`;
+    const linhas = [];
+    if (d.saldoAnterior != null) {
+      linhas.push(`<tr class="saldo"><td class="m">${cefEsc(fmtDate(d.dataAnterior))}</td><td colspan="${usaSaldoBanco ? 5 : 5}">${d.ehSaldoInicial ? 'Saldo inicial cadastrado' : 'Saldo anterior ao período'}</td>
+        <td class="r m b">${cefNum(d.saldoAnterior)}</td>${usaSaldoBanco ? '<td class="r">—</td>' : ''}</tr>`);
+    }
+    d.rows.forEach(l => {
+      const v = Number(l.valor) || 0, dv = d.diverg(l);
+      linhas.push(`<tr${dv ? ' class="dv"' : ''}><td class="m">${cefEsc(fmtDate(l.data_mov))}</td>
+        <td>${cefEsc(l.historico || '—')}${l.contraparte_nome ? '<div class="sub">' + cefEsc(l.contraparte_nome) + (l.contraparte_doc ? ' · ' + cefEsc(l.contraparte_doc) : '') + '</div>' : ''}</td>
+        <td class="m">${cefEsc(l.nr_doc || '—')}</td><td>${pill(l.tipo)}</td>
+        <td class="r m cr">${l.tipo === 'C' ? cefNum(v) : ''}</td><td class="r m db">${l.tipo === 'D' ? cefNum(v) : ''}</td>
+        <td class="r m b">${cefNum(l.saldo_calculado)}</td>
+        ${usaSaldoBanco ? `<td class="r m${dv ? ' db b' : ''}">${l.saldo_extrato != null ? cefNum(l.saldo_extrato) + (dv ? ' ⚠' : '') : '—'}</td>` : ''}</tr>`);
+    });
+    tbody = linhas.join('');
+    tfoot = `<tr class="tot"><td colspan="4">TOTAIS DO PERÍODO (${qtd} lançamento${qtd > 1 ? 's' : ''})</td>
+      <td class="r m cr">${cefNum(d.totC)}</td><td class="r m db">${cefNum(d.totD)}</td><td class="r m b">${d.saldoFinal != null ? cefNum(d.saldoFinal) : '—'}</td>${usaSaldoBanco ? '<td></td>' : ''}</tr>`;
+    if (d.nDiverg) filtros.push(['Atenção', d.nDiverg + ' lançamento(s) com saldo divergente do extrato bancário (marcados ⚠)']);
+  } else {
+    const list = cefLancFiltrados().slice().reverse(); // ordem cronológica
+    if (!list.length) { alert('Não há lançamentos neste filtro para imprimir.'); return; }
+    const fcId = document.getElementById('cef-f-conta').value;
+    conta = fcId ? cefContaById(fcId) : null;
+    const fa = document.getElementById('cef-f-ano').value, fm = document.getElementById('cef-f-mes').value;
+    const fcat = document.getElementById('cef-f-categoria').value, ftipo = document.getElementById('cef-f-tipo').value;
+    titulo = 'Relação de Lançamentos';
+    periodoTxt = periodoDe(fa, fm);
+    filtros.push(['Categoria', fcat ? (CEF_CAT_LABEL[fcat] || fcat) : 'Todas as categorias']);
+    filtros.push(['Movimentação', cefTipoLabel(ftipo)]);
+    qtd = list.length;
+    const totC = list.filter(l => l.tipo === 'C').reduce((t, l) => t + (Number(l.valor) || 0), 0);
+    const totD = list.filter(l => l.tipo === 'D').reduce((t, l) => t + (Number(l.valor) || 0), 0);
+    resumo = [
+      ['Total de créditos', 'R$ ' + cefNum(totC), 'pos'],
+      ['Total de débitos', 'R$ ' + cefNum(totD), 'neg'],
+      ['Resultado (créditos − débitos)', 'R$ ' + cefNum(totC - totD), 'strong'],
+      ['Nº de lançamentos', String(qtd), '']
+    ];
+    thead = `<tr><th style="width:68px">Data</th><th style="width:80px">Nº Doc</th><th>Histórico</th><th>Contraparte</th><th style="width:130px">Categoria</th>
+      <th style="width:62px">D/C</th><th class="r" style="width:110px">Valor (R$)</th></tr>`;
+    tbody = list.map(l => `<tr><td class="m">${cefEsc(fmtDate(l.data_mov))}</td><td class="m">${cefEsc(l.nr_doc || '—')}</td>
+      <td>${cefEsc(l.historico || '—')}</td>
+      <td>${cefEsc(l.contraparte_nome || '—')}${l.contraparte_doc ? '<div class="sub">' + cefEsc(l.contraparte_doc) + '</div>' : ''}</td>
+      <td>${cefEsc(CEF_CAT_LABEL[l.categoria || 'OUTROS'] || l.categoria || 'Outros')}</td><td>${pill(l.tipo)}</td>
+      <td class="r m ${l.tipo === 'D' ? 'db' : 'cr'}">${l.tipo === 'D' ? '−' : '+'} ${cefNum(Number(l.valor) || 0)}</td></tr>`).join('');
+    tfoot = `<tr class="tot"><td colspan="6">TOTAL — ${qtd} lançamento${qtd > 1 ? 's' : ''} (créditos − débitos)</td><td class="r m b ${totC - totD >= 0 ? 'cr' : 'db'}">${cefNum(totC - totD)}</td></tr>`;
+  }
+
+  const meta = [];
+  if (conta) {
+    meta.push(['Titular', conta.titular || conta.nome_unidade || '—']);
+    meta.push(['CNPJ', conta.cnpj_titular || '—']);
+    meta.push(['Banco', conta.banco || 'Caixa Econômica Federal']);
+    meta.push(['Agência / Conta corrente', [conta.agencia_unidade, conta.conta_corrente].filter(Boolean).join(' / ') || '—']);
+  } else {
+    meta.push(['Contas', 'Todas as contas CEF cadastradas (' + cefContas.length + ')']);
+    meta.push(['Banco', 'Caixa Econômica Federal']);
+  }
+  meta.push(['Período', periodoTxt]);
+  filtros.forEach(f => meta.push(f));
+  const orgNome = (conta && (conta.titular || conta.nome_unidade)) || 'Caixa Escolar';
+
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><title>${cefEsc(titulo)} — ${cefEsc(periodoTxt)}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Calibri,Arial,Helvetica,sans-serif;color:#1a2233;font-size:11px;line-height:1.35;padding:22px 28px;background:#fff}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4 landscape;margin:14mm 12mm 16mm 12mm;
+    @bottom-left{content:"Emitido em ${emitido}";font:8px Arial,sans-serif;color:#6b7686}
+    @bottom-right{content:"Página " counter(page) " de " counter(pages);font:8px Arial,sans-serif;color:#6b7686}}
+  .toolbar{position:sticky;top:0;background:#1f3a5f;color:#fff;padding:8px 14px;margin:-22px -28px 18px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+  .toolbar button{background:#fff;color:#1f3a5f;border:0;border-radius:4px;padding:6px 14px;font-weight:600;cursor:pointer}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1f3a5f;padding-bottom:10px;margin-bottom:12px}
+  .org{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#5b6879;font-weight:600}
+  .head h1{font-size:19px;color:#1f3a5f;margin-top:2px;font-weight:700}
+  .head .sub2{font-size:11px;color:#5b6879;margin-top:2px}
+  .head .right{text-align:right;font-size:10px;color:#5b6879}
+  .head .right b{display:block;font-size:12px;color:#1a2233}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid #d5dbe6;border-radius:4px;margin-bottom:12px}
+  .meta div{padding:6px 10px;border-right:1px solid #e6eaf1;border-bottom:1px solid #e6eaf1}
+  .meta div:nth-child(4n){border-right:0}
+  .meta span{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.7px;color:#6b7686;font-weight:600}
+  .meta b{font-size:11px;font-weight:600}
+  .resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .box{border:1px solid #d5dbe6;border-left:4px solid #8a96a8;border-radius:4px;padding:7px 12px;background:#f8fafc}
+  .box span{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.7px;color:#6b7686;font-weight:600}
+  .box b{font-size:15px;font-variant-numeric:tabular-nums}
+  .box.pos{border-left-color:#1e9e6a}.box.pos b{color:#157a52}
+  .box.neg{border-left-color:#d64550}.box.neg b{color:#b8323d}
+  .box.strong{border-left-color:#1f3a5f;background:#eef3fa}.box.strong b{color:#1f3a5f}
+  table{width:100%;border-collapse:collapse}
+  thead{display:table-header-group}
+  tfoot{display:table-row-group}
+  thead th{background:#1f3a5f;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:.6px;padding:7px 8px;text-align:left;font-weight:600}
+  tbody td{padding:5px 8px;border-bottom:1px solid #e6eaf1;vertical-align:top}
+  tbody tr:nth-child(even){background:#f6f8fb}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  .r{text-align:right}.m{font-variant-numeric:tabular-nums;white-space:nowrap}.b{font-weight:700}
+  .cr{color:#157a52}.db{color:#b8323d}
+  .sub{font-size:9px;color:#6b7686;margin-top:1px}
+  tr.saldo td{background:#eef3fa!important;font-weight:600;color:#1f3a5f}
+  tr.dv td{background:#fdecee!important}
+  tr.tot td{background:#1f3a5f;color:#fff;font-weight:700;padding:8px;font-size:11px}
+  tr.tot td.cr,tr.tot td.db,tr.tot td.b{color:#fff}
+  .pill{display:inline-block;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:1px 6px;border-radius:9px}
+  .pc{background:#dff5ea;color:#157a52}.pd{background:#fde3e5;color:#b8323d}
+  .sign{display:flex;justify-content:space-around;gap:40px;margin-top:46px;break-inside:avoid;page-break-inside:avoid}
+  .sign div{flex:1;max-width:300px;text-align:center;border-top:1px solid #1a2233;padding-top:5px;font-size:10px;color:#3a4558}
+  .note{margin-top:16px;font-size:9px;color:#6b7686;border-top:1px solid #e6eaf1;padding-top:6px}
+  @media print{body{padding:0}.toolbar{display:none!important}}
+</style></head><body>
+<div class="toolbar"><span>Pré-visualização — A4 paisagem</span><button onclick="window.print()">🖨 Imprimir / Salvar PDF</button></div>
+<div class="head">
+  <div><div class="org">${cefEsc(orgNome)}</div><h1>${cefEsc(titulo)}</h1><div class="sub2">Verba Municipal — Caixa Econômica Federal</div></div>
+  <div class="right"><b>${cefEsc(periodoTxt)}</b>Emitido em ${emitido}</div>
+</div>
+<div class="meta">${meta.map(m => `<div><span>${cefEsc(m[0])}</span><b>${cefEsc(m[1])}</b></div>`).join('')}</div>
+<div class="resumo">${resumo.map(r => `<div class="box ${r[2]}"><span>${cefEsc(r[0])}</span><b>${cefEsc(r[1])}</b></div>`).join('')}</div>
+<table><thead>${thead}</thead><tbody>${tbody}</tbody><tfoot>${tfoot}</tfoot></table>
+<div class="sign"><div>Presidente da Caixa Escolar</div><div>Tesoureiro(a)</div></div>
+<div class="note">Documento gerado pelo Sistema de Prestação de Contas — Caixa Escolar. Valores em reais (R$). C = crédito (entrada) · D = débito (saída).</div>
+</body></html>`;
+
+  const w = window.open('', '_blank');
+  if (!w) { alert('Permita pop-ups para imprimir.'); return; }
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
 }
 
 // ── INVESTIMENTOS (categoria CAPITAL) ────────────────────
