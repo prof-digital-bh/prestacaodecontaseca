@@ -4687,9 +4687,9 @@ async function init() {
       id: r.id, tcId: r.tc_id, parcela: r.parcela,
       custeio: r.custeio || &#x27;0,00&#x27;, capital: r.capital || &#x27;0,00&#x27;,
       alem: r.alem_muros || &#x27;0,00&#x27;, obras: r.obras || &#x27;0,00&#x27;,
-      capina: r.capina || '0,00', rendimentos: r.rendimentos || '0,00',
-      mesAnoInicio: r.mes_ano_inicio || '', dataCredito: r.data_credito || '',
-      dataLimite: r.data_limite || '', dataTermino: r.data_termino || '',
+      capina: r.capina || &#x27;0,00&#x27;, rendimentos: r.rendimentos || &#x27;0,00&#x27;,
+      mesAnoInicio: r.mes_ano_inicio || &#x27;&#x27;, dataCredito: r.data_credito || &#x27;&#x27;,
+      dataLimite: r.data_limite || &#x27;&#x27;, dataTermino: r.data_termino || &#x27;&#x27;,
       vinculoTcId: r.vinculo_tc_id || null
     }));
 
@@ -4870,10 +4870,10 @@ function preencherCamposAutomaticos() {
   }
 
   // Valor creditado (da parcela)
-  let valorCreditado = '';
+  let valorCreditado = &#x27;&#x27;;
   if (pv &amp;&amp; tc) {
     // soma das categorias creditadas (rendimentos não são crédito); inclui a parcela vinculada, se houver
-    const soma = r =&gt; parseMoney(r.custeio) + parseMoney(r.capital) + parseMoney(r.alem) + parseMoney(r.obras) + parseMoney(r.capina || '0,00');
+    const soma = r =&gt; parseMoney(r.custeio) + parseMoney(r.capital) + parseMoney(r.alem) + parseMoney(r.obras) + parseMoney(r.capina || &#x27;0,00&#x27;);
     let total = soma(pv);
     const parceiro = state.parcelaValores.find(v =&gt; v !== pv &amp;&amp; v.parcela === pv.parcela &amp;&amp; (
       (pv.vinculoTcId &amp;&amp; String(v.tcId) === String(pv.vinculoTcId)) ||
@@ -4883,7 +4883,7 @@ function preencherCamposAutomaticos() {
   }
   // Data de crédito real, quando cadastrada na distribuição por parcela
   if (pv &amp;&amp; pv.dataCredito) {
-    const [y, m, dd] = String(pv.dataCredito).slice(0, 10).split('-');
+    const [y, m, dd] = String(pv.dataCredito).slice(0, 10).split(&#x27;-&#x27;);
     if (y &amp;&amp; m &amp;&amp; dd) dataCredito = `${dd}/${m}/${y}`;
   }
 
@@ -4918,9 +4918,9 @@ function preencherCamposAutomaticos() {
 function setIfEmpty(id, val) {
   const el = document.getElementById(id);
   if (!el || !val) return;
-  if (!el.value || el.dataset.auto === '1') { el.value = val; el.dataset.auto = '1'; }
+  if (!el.value || el.dataset.auto === &#x27;1&#x27;) { el.value = val; el.dataset.auto = &#x27;1&#x27;; }
 }
-document.addEventListener('input', e =&gt; { if (e.target &amp;&amp; e.target.dataset) e.target.dataset.auto = '0'; });
+document.addEventListener(&#x27;input&#x27;, e =&gt; { if (e.target &amp;&amp; e.target.dataset) e.target.dataset.auto = &#x27;0&#x27;; });
 
 // ==================== DASHBOARD ====================
 function atualizarDashboard() {
@@ -4937,7 +4937,7 @@ function atualizarDashboard() {
 
   // Cards
   let valorCredTotal = 0;
-  if (pv) valorCredTotal = parseMoney(pv.custeio) + parseMoney(pv.capital) + parseMoney(pv.alem) + parseMoney(pv.obras) + parseMoney(pv.capina||'0,00') + parseMoney(pv.rendimentos||'0,00');
+  if (pv) valorCredTotal = parseMoney(pv.custeio) + parseMoney(pv.capital) + parseMoney(pv.alem) + parseMoney(pv.obras) + parseMoney(pv.capina||&#x27;0,00&#x27;) + parseMoney(pv.rendimentos||&#x27;0,00&#x27;);
 
   document.getElementById(&#x27;dash-cards&#x27;).innerHTML = `
     &lt;div class=&quot;info-card&quot;&gt;
@@ -5292,7 +5292,7 @@ function gerarAnx2() {
          &lt;th style=&quot;border:1px solid #000;padding:5px 8px&quot;&gt;Nome&lt;/th&gt;
          &lt;th style=&quot;border:1px solid #000;padding:5px 8px&quot;&gt;Assinatura&lt;/th&gt;
        &lt;/tr&gt;
-       &lt;tr>&lt;td style=&quot;border:1px solid #000;padding:2px 8px&quot;>Presidente&lt;/td>&lt;td style=&quot;border:1px solid #000;padding:2px 8px;word-break:break-word&quot;>${PRESIDENTE}&lt;/td>&lt;td style=&quot;border:1px solid #000;padding:8px 8px&quot;>&amp;nbsp;&lt;/td>&lt;/tr>
+       &lt;tr&gt;&lt;td style=&quot;border:1px solid #000;padding:2px 8px&quot;&gt;Presidente&lt;/td&gt;&lt;td style=&quot;border:1px solid #000;padding:2px 8px;word-break:break-word&quot;&gt;${PRESIDENTE}&lt;/td&gt;&lt;td style=&quot;border:1px solid #000;padding:8px 8px&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;
        &lt;tr&gt;&lt;td style=&quot;border:1px solid #000;padding:2px 8px&quot;&gt;Tesoureiro&lt;/td&gt;&lt;td style=&quot;border:1px solid #000;padding:2px 8px;word-break:break-word&quot;&gt;${TESOUREIRO}&lt;/td&gt;&lt;td style=&quot;border:1px solid #000;padding:8px 8px&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;
        &lt;tr&gt;&lt;td style=&quot;border:1px solid #000;padding:2px 8px&quot;&gt;Secretário&lt;/td&gt;&lt;td style=&quot;border:1px solid #000;padding:2px 8px;word-break:break-word&quot;&gt;${SECRETARIO}&lt;/td&gt;&lt;td style=&quot;border:1px solid #000;padding:8px 8px&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;
        &lt;tr&gt;&lt;td colspan=&quot;3&quot; style=&quot;border:1px solid #000;padding:5px 8px;font-weight:bold;background:#f5f5f5&quot;&gt;CONSELHO FISCAL&lt;/td&gt;&lt;/tr&gt;
@@ -5751,7 +5751,7 @@ function ajustarFonteDoc(docId, delta) {
 function montarControlesFonte() {
   if (document.querySelector(&#x27;.fonte-ctl&#x27;)) return;
   const st = document.createElement(&#x27;style&#x27;);
-  st.textContent = &#x27;.fonte-ctl{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding-right:10px;border-right:1px solid rgba(0,0,0,.15)}.fonte-ctl .zv{min-width:40px;text-align:center;font-size:12px;font-weight:600}&#x27;;
+  st.textContent = &#x27;.fonte-ctl{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-right:8px;padding-right:10px;border-right:1px solid rgba(0,0,0,.15)}.fonte-ctl .zv{min-width:40px;text-align:center;font-size:12px;font-weight:600}&#x27;;
   document.head.appendChild(st);
   document.querySelectorAll(&#x27;.doc-preview-bar&#x27;).forEach(bar =&gt; {
     const alvo = bar.nextElementSibling;
@@ -5766,7 +5766,13 @@ function montarControlesFonte() {
     c.innerHTML = &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,-0.05)&quot; title=&quot;Diminuir a fonte&quot;&gt;A−&lt;/button&gt;&#x27; +
       &#x27;&lt;span class=&quot;zv&quot; data-zoom-doc=&quot;&#x27; + id + &#x27;&quot;&gt;&#x27; + Math.round(getZoomDoc(id) * 100) + &#x27;%&lt;/span&gt;&#x27; +
       &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,0.05)&quot; title=&quot;Aumentar a fonte&quot;&gt;A+&lt;/button&gt;&#x27; +
-      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;fit\&#x27;)&quot; title=&quot;Reduz a fonte até o documento caber em 1 página A4&quot;&gt;↧ Caber em 1 pág.&lt;/button&gt;&#x27;;
+      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;fit\&#x27;)&quot; title=&quot;Reduz a fonte até o documento caber em 1 página A4&quot;&gt;↧ Caber em 1 pág.&lt;/button&gt;&#x27; +
+      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; data-edit-doc=&quot;&#x27; + id + &#x27;&quot; onclick=&quot;editarDoc(\&#x27;&#x27; + id + &#x27;\&#x27;)&quot; title=&quot;Corrija ou reescreva o texto direto na pré-visualização: o que estiver na tela é o que será impresso&quot;&gt;✏ Editar texto&lt;/button&gt;&#x27; +
+      &#x27;&lt;span class=&quot;edit-fmt&quot; data-edit-fmt=&quot;&#x27; + id + &#x27;&quot; style=&quot;display:none;gap:4px&quot;&gt;&#x27; +
+        &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onmousedown=&quot;event.preventDefault()&quot; onclick=&quot;formatarDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;bold\&#x27;)&quot; title=&quot;Negrito (Ctrl+B)&quot;&gt;&lt;b&gt;N&lt;/b&gt;&lt;/button&gt;&#x27; +
+        &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onmousedown=&quot;event.preventDefault()&quot; onclick=&quot;formatarDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;italic\&#x27;)&quot; title=&quot;Itálico (Ctrl+I)&quot;&gt;&lt;i&gt;I&lt;/i&gt;&lt;/button&gt;&#x27; +
+        &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onmousedown=&quot;event.preventDefault()&quot; onclick=&quot;formatarDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;underline\&#x27;)&quot; title=&quot;Sublinhado (Ctrl+U)&quot;&gt;&lt;u&gt;S&lt;/u&gt;&lt;/button&gt;&#x27; +
+      &#x27;&lt;/span&gt;&#x27;;
     return c; };
     row.insertBefore(mk(), row.firstChild);
     // cópia no topo da página, ao lado do botão Imprimir, para ficar fácil de achar
@@ -5859,8 +5865,12 @@ function gerarCapa() {
 }
 
 function renderDoc(docId, html) {
+  const antigo = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
+  if (antigo &amp;&amp; antigo.dataset.editado === &#x27;1&#x27; &amp;&amp;
+      !confirm(&#x27;Este documento foi editado manualmente.\nGerar novamente vai descartar as suas alterações. Continuar?&#x27;)) return;
   html = aplicarZoomNoHtml(docId, html);
   const el = document.getElementById(&#x27;prev-&#x27; + docId);
+  _syncEdicaoUI(docId, false);
   el.innerHTML = `&lt;iframe srcdoc=&quot;${escAttr(html)}&quot; style=&quot;width:100%;height:580px;border:none;background:#fff&quot;&gt;&lt;/iframe&gt;`;
 }
 
@@ -5869,6 +5879,63 @@ function imprimirDoc(docId) {
   if (!iframe) { alert(&#x27;Gere o documento primeiro clicando em &quot;Gerar Documento&quot;.&#x27;); return; }
   iframe.contentWindow.focus();
   iframe.contentWindow.print();
+}
+
+// ==================== EDIÇÃO MANUAL DO TEXTO ====================
+// Torna o texto da pré-visualização editável. A impressão usa o próprio conteúdo da
+// pré-visualização, então o que for editado aqui é exatamente o que sai no papel.
+function _frameDoc(docId) {
+  const fr = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
+  return fr &amp;&amp; fr.contentDocument &amp;&amp; fr.contentDocument.getElementById(&#x27;doc-root&#x27;) ? fr : null;
+}
+function _syncEdicaoUI(docId, on) {
+  document.querySelectorAll(&#x27;[data-edit-doc=&quot;&#x27; + docId + &#x27;&quot;]&#x27;).forEach(b =&gt; {
+    b.textContent = on ? &#x27;✔ Concluir edição&#x27; : &#x27;✏ Editar texto&#x27;;
+    b.classList.toggle(&#x27;btn-accent&#x27;, on);
+    b.classList.toggle(&#x27;btn-secondary&#x27;, !on);
+  });
+  document.querySelectorAll(&#x27;[data-edit-fmt=&quot;&#x27; + docId + &#x27;&quot;]&#x27;).forEach(s =&gt; { s.style.display = on ? &#x27;inline-flex&#x27; : &#x27;none&#x27;; });
+}
+function editarDoc(docId) {
+  const fr = _frameDoc(docId);
+  if (!fr) { alert(&#x27;Gere o documento primeiro clicando em &quot;Gerar Documento&quot;.&#x27;); return; }
+  const d = fr.contentDocument, root = d.getElementById(&#x27;doc-root&#x27;);
+  const ligar = root.getAttribute(&#x27;contenteditable&#x27;) !== &#x27;true&#x27;;
+  if (ligar) {
+    if (!d.getElementById(&#x27;edit-style&#x27;)) {
+      const st = d.createElement(&#x27;style&#x27;); st.id = &#x27;edit-style&#x27;;
+      // só na tela: nada disso aparece na impressão
+      st.textContent = &#x27;@media screen{body.editando #doc-root{outline:2px dashed #4f8ef7;outline-offset:8px;cursor:text}&#x27; +
+        &#x27;body.editando #doc-root:focus{outline-color:#1fb98e}}&#x27;;
+      d.head.appendChild(st);
+    }
+    if (!root.dataset.ouvintes) {
+      root.dataset.ouvintes = &#x27;1&#x27;;
+      root.addEventListener(&#x27;input&#x27;, () =&gt; { fr.dataset.editado = &#x27;1&#x27;; });
+      // cola sempre como texto simples, para não trazer fontes e cores de outros programas
+      root.addEventListener(&#x27;paste&#x27;, ev =&gt; {
+        ev.preventDefault();
+        const txt = (ev.clipboardData || fr.contentWindow.clipboardData).getData(&#x27;text/plain&#x27;);
+        d.execCommand(&#x27;insertText&#x27;, false, txt);
+      });
+    }
+    try { d.execCommand(&#x27;defaultParagraphSeparator&#x27;, false, &#x27;p&#x27;); } catch (e) {}
+    root.setAttribute(&#x27;contenteditable&#x27;, &#x27;true&#x27;);
+    root.spellcheck = true;
+    d.body.classList.add(&#x27;editando&#x27;);
+    root.focus();
+  } else {
+    root.removeAttribute(&#x27;contenteditable&#x27;);
+    d.body.classList.remove(&#x27;editando&#x27;);
+  }
+  _syncEdicaoUI(docId, ligar);
+}
+function formatarDoc(docId, cmd) {
+  const fr = _frameDoc(docId);
+  if (!fr || fr.contentDocument.getElementById(&#x27;doc-root&#x27;).getAttribute(&#x27;contenteditable&#x27;) !== &#x27;true&#x27;) return;
+  fr.contentWindow.focus();
+  fr.contentDocument.execCommand(cmd, false, null);
+  fr.dataset.editado = &#x27;1&#x27;;
 }
 
 // ==================== VALOR POR EXTENSO ====================
