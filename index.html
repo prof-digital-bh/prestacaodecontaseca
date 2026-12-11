@@ -5932,6 +5932,7 @@ init();
             <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="pgShowView('historico')">📋 Histórico</button>
             <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="pgShowView('manual')">📖 Manual</button>
             <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="pgExportarCSV()" title="Exportar como CSV">⬇ Exportar</button>
+            <span class="fonte-ctl" title="Tamanho da fonte da paginação impressa"><button class="btn btn-secondary" style="font-size:12px;padding:6px 9px" onclick="pgAjustarFonte(-0.05)" title="Diminuir a fonte">A−</button><span class="fonte-val" id="pg-zoom-val">100%</span><button class="btn btn-secondary" style="font-size:12px;padding:6px 9px" onclick="pgAjustarFonte(0.05)" title="Aumentar a fonte">A+</button><button class="btn btn-secondary" style="font-size:12px;padding:6px 9px" onclick="pgAjustarFonte('fit')" title="Reduz a fonte até a paginação caber em 1 página A4">↧ Caber em 1 pág.</button></span>
             <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:var(--accent3);border-color:rgba(246,166,35,.3)" onclick="pgImprimirEnxuto()" title="Imprimir resumo da paginação">🖨 Imprimir Paginação</button>
             <button class="btn btn-success" style="font-size:12px;padding:6px 12px" onclick="pgSalvarPaginacao()">💾 Salvar</button>
           </div>
@@ -16295,8 +16296,52 @@ window.pgToggleIncluir = function(idx, val) {
 };
 
 // ── Impressão Enxuta da Paginação ──
-window.pgImprimirEnxuto = function() {
+// ── Tamanho da fonte da paginação impressa (mesmo sistema do Gerador de Documentos) ──
+const PG_ZOOM_MIN = 0.5, PG_ZOOM_MAX = 1.2;
+function pgGetZoom() {
+  try { const v = parseFloat(localStorage.getItem('zoomPaginacao')); if (v) return v; } catch(e) {}
+  return 1;
+}
+function pgSetZoom(z) {
+  z = Math.round(Math.max(PG_ZOOM_MIN, Math.min(PG_ZOOM_MAX, z)) * 100) / 100;
+  try { localStorage.setItem('zoomPaginacao', String(z)); } catch(e) {}
+  const lbl = document.getElementById('pg-zoom-val');
+  if (lbl) lbl.textContent = Math.round(z * 100) + '%';
+  return z;
+}
+window.pgAjustarFonte = function(delta) {
+  if (delta !== 'fit') { pgSetZoom(pgGetZoom() + delta); return; }
   if (!pgState.partes.length || !pgState.tcAtual) { alert('Nenhuma paginação carregada.'); return; }
+  const html = pgHtmlEnxuto(1);
+  if (!html) return;
+  // mede o documento numa folha A4 simulada (área útil 174mm x 267mm, como na impressão)
+  const fr = document.createElement('iframe');
+  fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;height:1400px;border:none;visibility:hidden';
+  fr.onload = function() {
+    try {
+      const d = fr.contentDocument, root = d.getElementById('pg-root'), body = d.body;
+      const btn = d.querySelector('.btn-print'); if (btn) btn.style.display = 'none';
+      body.style.cssText += ';padding:16px 20px;width:' + (174 * 96 / 25.4) + 'px;margin:0';
+      const alvo = 267 * 96 / 25.4 - 6;  // altura útil da folha A4 em px (com folga)
+      let z = 1;
+      for (; z > PG_ZOOM_MIN; z = Math.round((z - 0.01) * 100) / 100) {
+        root.style.zoom = z;
+        if (body.getBoundingClientRect().height <= alvo) break;
+      }
+      root.style.zoom = z;
+      const coube = body.getBoundingClientRect().height <= alvo;
+      pgSetZoom(z);
+      if (!coube) alert('Mesmo com a fonte em ' + Math.round(PG_ZOOM_MIN * 100) + '% esta paginação não cabe em 1 página. Ela será impressa em mais de uma página.');
+    } finally { fr.remove(); }
+  };
+  document.body.appendChild(fr);
+  fr.srcdoc = html;
+};
+document.addEventListener('DOMContentLoaded', () => pgSetZoom(pgGetZoom()));
+
+function pgHtmlEnxuto(zoom) {
+  if (!pgState.partes.length || !pgState.tcAtual) { alert('Nenhuma paginação carregada.'); return null; }
+  if (zoom == null) zoom = pgGetZoom();
   const tc = pgState.tcs.find(t => String(t.id) === String(pgState.tcAtual));
   const tcLabel = tc ? 'TC ' + tc.numero + (tc.escola ? ' — ' + tc.escola : '') : 'TC';
   const parNome = PG_PAR_NOMES[pgState.parcelaAtual] || pgState.parcelaAtual || '';
@@ -16382,6 +16427,7 @@ window.pgImprimirEnxuto = function() {
 </style>
 </head>
 <body>
+  <div id="pg-root" style="zoom:${zoom}">
   <div class="header">
     <div class="header-left">
       <h1>🗂 Paginação da Prestação de Contas</h1>
@@ -16415,11 +16461,18 @@ window.pgImprimirEnxuto = function() {
     <span style="text-align:center;color:#8892a4">Criado e desenvolvido por <strong style="color:#4a5568">Prof. Everton Correa Alves</strong></span>
     <span>Gerado em ${new Date().toLocaleString('pt-BR')}</span>
   </div>
+  </div>
 
   <button class="btn-print no-print" onclick="window.print()">🖨 Imprimir</button>
 </body>
 </html>`;
 
+  return html;
+}
+
+window.pgImprimirEnxuto = function() {
+  const html = pgHtmlEnxuto(pgGetZoom());
+  if (!html) return;
   const win = window.open('', '_blank', 'width=900,height=700');
   win.document.write(html);
   win.document.close();
