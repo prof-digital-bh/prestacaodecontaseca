@@ -4152,7 +4152,7 @@ textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
       &lt;div class=&quot;doc-preview-bar&quot;&gt;
         &lt;span class=&quot;doc-name&quot;&gt;🗂 Capa — Pré-visualização&lt;/span&gt;
         &lt;div class=&quot;row gap-8&quot;&gt;
-          &lt;button class=&quot;btn btn-green btn-sm&quot; onclick=&quot;gerarCapa()&quot;&gt;↺ Gerar Documento&lt;/button&gt;
+          &lt;button class=&quot;btn btn-green btn-sm&quot; onclick=&quot;gerarCapa(true)&quot;&gt;↺ Gerar Documento&lt;/button&gt;
           &lt;button class=&quot;btn btn-accent btn-sm&quot; onclick=&quot;imprimirDoc(&#x27;capa&#x27;)&quot;&gt;🖨 Imprimir / PDF&lt;/button&gt;
         &lt;/div&gt;
       &lt;/div&gt;
@@ -5724,9 +5724,11 @@ function setZoomDoc(docId, z) {
   const fr = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
   const root = fr &amp;&amp; fr.contentDocument &amp;&amp; fr.contentDocument.getElementById(&#x27;doc-root&#x27;);
   if (root) root.style.zoom = z;
+  if (docId === &#x27;capa&#x27; &amp;&amp; fr &amp;&amp; fr.contentDocument) aplicarZoomCapa(fr.contentDocument, z);
   return z;
 }
 function ajustarFonteDoc(docId, delta) {
+  if (docId === &#x27;capa&#x27; &amp;&amp; delta === &#x27;fit&#x27;) { setZoomDoc(&#x27;capa&#x27;, 1); return; }
   if (delta !== &#x27;fit&#x27;) { setZoomDoc(docId, getZoomDoc(docId) + delta); return; }
   const fr = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
   if (!fr) { alert(&#x27;Gere o documento primeiro clicando em &quot;Gerar Documento&quot;.&#x27;); return; }
@@ -5757,7 +5759,6 @@ function montarControlesFonte() {
     const alvo = bar.nextElementSibling;
     if (!alvo || !/^prev-/.test(alvo.id)) return;
     const id = alvo.id.slice(5);
-    if (id === &#x27;capa&#x27;) return;  // a capa já tem layout fixo de 1 página
     const row = bar.querySelector(&#x27;.row&#x27;); if (!row) return;
     const mk = () =&gt; {
     const c = document.createElement(&#x27;span&#x27;);
@@ -5766,7 +5767,7 @@ function montarControlesFonte() {
     c.innerHTML = &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,-0.05)&quot; title=&quot;Diminuir a fonte&quot;&gt;A−&lt;/button&gt;&#x27; +
       &#x27;&lt;span class=&quot;zv&quot; data-zoom-doc=&quot;&#x27; + id + &#x27;&quot;&gt;&#x27; + Math.round(getZoomDoc(id) * 100) + &#x27;%&lt;/span&gt;&#x27; +
       &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,0.05)&quot; title=&quot;Aumentar a fonte&quot;&gt;A+&lt;/button&gt;&#x27; +
-      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;fit\&#x27;)&quot; title=&quot;Reduz a fonte até o documento caber em 1 página A4&quot;&gt;↧ Caber em 1 pág.&lt;/button&gt;&#x27; +
+      &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onclick=&quot;ajustarFonteDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;fit\&#x27;)&quot; title=&quot;&#x27; + (id === &#x27;capa&#x27; ? &#x27;Volta a fonte da capa ao tamanho original (100%)&#x27; : &#x27;Reduz a fonte até o documento caber em 1 página A4&#x27;) + &#x27;&quot;&gt;&#x27; + (id === &#x27;capa&#x27; ? &#x27;↺ Tamanho original&#x27; : &#x27;↧ Caber em 1 pág.&#x27;) + &#x27;&lt;/button&gt;&#x27; +
       &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; data-edit-doc=&quot;&#x27; + id + &#x27;&quot; onclick=&quot;editarDoc(\&#x27;&#x27; + id + &#x27;\&#x27;)&quot; title=&quot;Corrija ou reescreva o texto direto na pré-visualização: o que estiver na tela é o que será impresso&quot;&gt;✏ Editar texto&lt;/button&gt;&#x27; +
       &#x27;&lt;span class=&quot;edit-fmt&quot; data-edit-fmt=&quot;&#x27; + id + &#x27;&quot; style=&quot;display:none;gap:4px&quot;&gt;&#x27; +
         &#x27;&lt;button class=&quot;btn btn-secondary btn-sm&quot; onmousedown=&quot;event.preventDefault()&quot; onclick=&quot;formatarDoc(\&#x27;&#x27; + id + &#x27;\&#x27;,\&#x27;bold\&#x27;)&quot; title=&quot;Negrito (Ctrl+B)&quot;&gt;&lt;b&gt;N&lt;/b&gt;&lt;/button&gt;&#x27; +
@@ -5826,14 +5827,22 @@ function capaTipoDaParcela(pv) {
 }
 
 // Capa no layout do modelo: A4, Calibri negrito 36/26/24 pt, cada linha em posição fixa (pt)
-function gerarCapa() {
+function gerarCapa(explicito) {
+  // se a capa foi editada à mão, só um clique em &quot;Gerar Documento&quot; (com confirmação) a refaz
+  const antiga = document.querySelector(&#x27;#prev-capa iframe&#x27;);
+  if (antiga &amp;&amp; antiga.dataset.editado === &#x27;1&#x27;) {
+    if (explicito !== true) return;
+    if (!confirm(&#x27;A capa foi editada manualmente.\nGerar novamente vai descartar as suas alterações. Continuar?&#x27;)) return;
+  }
+  _syncEdicaoUI(&#x27;capa&#x27;, false);
   const esc = t =&gt; String(t).replace(/&amp;/g,&#x27;&amp;amp;&#x27;).replace(/&lt;/g,&#x27;&amp;lt;&#x27;);
   const par = state.parcelaSelecionada;
   const parTxt = par === &#x27;U&#x27; ? &#x27;PARCELA ÚNICA&#x27; : (par ? numParcelaOrd(par) + &#x27; PARCELA&#x27; : &#x27;___ PARCELA&#x27;);
   const termo = esc(document.getElementById(&#x27;capa-termo&#x27;).value || &#x27;___________________________&#x27;);
   const tipo  = esc(document.getElementById(&#x27;capa-tipo&#x27;).value);
   const ano   = esc(document.getElementById(&#x27;capa-ano&#x27;).value || new Date().getFullYear());
-  const ln = (top, h, fs, txt) =&gt; `&lt;div class=&quot;ln&quot; style=&quot;top:${(top - 2.5).toFixed(1)}pt;height:${h}pt;line-height:${h}pt;font-size:${fs}pt&quot;&gt;&lt;span&gt;${txt}&lt;/span&gt;&lt;/div&gt;`;
+  const zc = getZoomDoc(&#x27;capa&#x27;);
+  const ln = (top, h, fs, txt) =&gt; `&lt;div class=&quot;ln&quot; data-fs=&quot;${fs}&quot; style=&quot;top:${(top - 2.5).toFixed(1)}pt;height:${h}pt;line-height:${h}pt;font-size:${(fs * zc).toFixed(1)}pt&quot;&gt;&lt;span&gt;${txt}&lt;/span&gt;&lt;/div&gt;`;
   const pagina = `&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;&lt;title&gt;Capa&lt;/title&gt;&lt;style&gt;
     *{margin:0;padding:0;box-sizing:border-box}
     @page{size:A4;margin:0}
@@ -5886,8 +5895,18 @@ function imprimirDoc(docId) {
 // pré-visualização, então o que for editado aqui é exatamente o que sai no papel.
 function _frameDoc(docId) {
   const fr = document.querySelector(&#x27;#prev-&#x27; + docId + &#x27; iframe&#x27;);
-  return fr &amp;&amp; fr.contentDocument &amp;&amp; fr.contentDocument.getElementById(&#x27;doc-root&#x27;) ? fr : null;
+  const d = fr &amp;&amp; fr.contentDocument;
+  if (!d) return null;
+  return (docId === &#x27;capa&#x27; ? d.querySelector(&#x27;.ln&#x27;) : d.getElementById(&#x27;doc-root&#x27;)) ? fr : null;
 }
+// cabe a linha da capa na largura da folha (reduz a fonte se o texto ficou longo)
+function _ajustarLinhaCapa(el, z) {
+  let fs = parseFloat(el.dataset.fs || &#x27;36&#x27;) * (z || getZoomDoc(&#x27;capa&#x27;));
+  el.style.fontSize = fs + &#x27;pt&#x27;;
+  const sp = el.firstElementChild || el;
+  while (sp.scrollWidth &gt; el.clientWidth - 40 &amp;&amp; fs &gt; 8) { fs -= 0.5; el.style.fontSize = fs + &#x27;pt&#x27;; }
+}
+function aplicarZoomCapa(d, z) { d.querySelectorAll(&#x27;.ln&#x27;).forEach(el =&gt; _ajustarLinhaCapa(el, z)); }
 function _syncEdicaoUI(docId, on) {
   document.querySelectorAll(&#x27;[data-edit-doc=&quot;&#x27; + docId + &#x27;&quot;]&#x27;).forEach(b =&gt; {
     b.textContent = on ? &#x27;✔ Concluir edição&#x27; : &#x27;✏ Editar texto&#x27;;
@@ -5899,43 +5918,51 @@ function _syncEdicaoUI(docId, on) {
 function editarDoc(docId) {
   const fr = _frameDoc(docId);
   if (!fr) { alert(&#x27;Gere o documento primeiro clicando em &quot;Gerar Documento&quot;.&#x27;); return; }
-  const d = fr.contentDocument, root = d.getElementById(&#x27;doc-root&#x27;);
-  const ligar = root.getAttribute(&#x27;contenteditable&#x27;) !== &#x27;true&#x27;;
+  const d = fr.contentDocument, ehCapa = docId === &#x27;capa&#x27;;
+  const alvos = ehCapa ? Array.from(d.querySelectorAll(&#x27;.ln&#x27;)) : [d.getElementById(&#x27;doc-root&#x27;)];
+  const ligar = !d.body.classList.contains(&#x27;editando&#x27;);
   if (ligar) {
     if (!d.getElementById(&#x27;edit-style&#x27;)) {
       const st = d.createElement(&#x27;style&#x27;); st.id = &#x27;edit-style&#x27;;
       // só na tela: nada disso aparece na impressão
       st.textContent = &#x27;@media screen{body.editando #doc-root{outline:2px dashed #4f8ef7;outline-offset:8px;cursor:text}&#x27; +
-        &#x27;body.editando #doc-root:focus{outline-color:#1fb98e}}&#x27;;
+        &#x27;body.editando #doc-root:focus{outline-color:#1fb98e}&#x27; +
+        &#x27;body.editando .ln{outline:1.5px dashed #4f8ef7;outline-offset:-2px;cursor:text}&#x27; +
+        &#x27;body.editando .ln:focus{outline-color:#1fb98e;background:rgba(31,185,142,.07)}}&#x27;;
       d.head.appendChild(st);
     }
-    if (!root.dataset.ouvintes) {
-      root.dataset.ouvintes = &#x27;1&#x27;;
-      root.addEventListener(&#x27;input&#x27;, () =&gt; { fr.dataset.editado = &#x27;1&#x27;; });
-      // cola sempre como texto simples, para não trazer fontes e cores de outros programas
-      root.addEventListener(&#x27;paste&#x27;, ev =&gt; {
-        ev.preventDefault();
-        const txt = (ev.clipboardData || fr.contentWindow.clipboardData).getData(&#x27;text/plain&#x27;);
-        d.execCommand(&#x27;insertText&#x27;, false, txt);
-      });
-    }
-    try { d.execCommand(&#x27;defaultParagraphSeparator&#x27;, false, &#x27;p&#x27;); } catch (e) {}
-    root.setAttribute(&#x27;contenteditable&#x27;, &#x27;true&#x27;);
-    root.spellcheck = true;
+    alvos.forEach(el =&gt; {
+      if (!el.dataset.ouvintes) {
+        el.dataset.ouvintes = &#x27;1&#x27;;
+        el.addEventListener(&#x27;input&#x27;, () =&gt; { fr.dataset.editado = &#x27;1&#x27;; if (ehCapa) _ajustarLinhaCapa(el); });
+        // cola sempre como texto simples, para não trazer fontes e cores de outros programas
+        el.addEventListener(&#x27;paste&#x27;, ev =&gt; {
+          ev.preventDefault();
+          let txt = (ev.clipboardData || fr.contentWindow.clipboardData).getData(&#x27;text/plain&#x27;);
+          if (ehCapa) txt = txt.replace(/\s*[\r\n]+\s*/g, &#x27; &#x27;);  // cada linha da capa é uma linha só
+          d.execCommand(&#x27;insertText&#x27;, false, txt);
+        });
+        if (ehCapa) el.addEventListener(&#x27;keydown&#x27;, ev =&gt; { if (ev.key === &#x27;Enter&#x27;) ev.preventDefault(); });
+      }
+      el.setAttribute(&#x27;contenteditable&#x27;, &#x27;true&#x27;);
+      el.spellcheck = true;
+    });
+    if (!ehCapa) { try { d.execCommand(&#x27;defaultParagraphSeparator&#x27;, false, &#x27;p&#x27;); } catch (e) {} }
     d.body.classList.add(&#x27;editando&#x27;);
-    root.focus();
+    alvos[0].focus();
   } else {
-    root.removeAttribute(&#x27;contenteditable&#x27;);
+    alvos.forEach(el =&gt; el.removeAttribute(&#x27;contenteditable&#x27;));
     d.body.classList.remove(&#x27;editando&#x27;);
   }
   _syncEdicaoUI(docId, ligar);
 }
 function formatarDoc(docId, cmd) {
   const fr = _frameDoc(docId);
-  if (!fr || fr.contentDocument.getElementById(&#x27;doc-root&#x27;).getAttribute(&#x27;contenteditable&#x27;) !== &#x27;true&#x27;) return;
+  if (!fr || !fr.contentDocument.body.classList.contains(&#x27;editando&#x27;)) return;
   fr.contentWindow.focus();
   fr.contentDocument.execCommand(cmd, false, null);
   fr.dataset.editado = &#x27;1&#x27;;
+  if (docId === &#x27;capa&#x27;) aplicarZoomCapa(fr.contentDocument, getZoomDoc(&#x27;capa&#x27;));
 }
 
 // ==================== VALOR POR EXTENSO ====================
