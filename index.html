@@ -2726,23 +2726,46 @@
         .rpt-ic{font-size:20px}.rpt-tt{font-size:13px;font-weight:600;color:var(--text);line-height:1.35}
         .rpt-ds{font-size:11.5px;color:var(--text-muted);line-height:1.45}
         .rpt-rf{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);margin-bottom:6px}
+        .rpt-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
+        .rpt-step{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text-muted);line-height:1.45}
+        .rpt-step b{color:var(--text)}.rpt-n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+        .rpt-leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11.5px;color:var(--text-muted);margin-bottom:6px;align-items:center}
+        .rpt-bk{margin-top:26px;padding-top:4px}.rpt-bh{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
+        .rpt-bn{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);font-weight:600}.rpt-bt{font-size:15px;font-weight:600;color:var(--text)}
+        .rpt-bd{font-size:12px;color:var(--text-muted);margin-bottom:10px}
+        .rpt-tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid;align-self:flex-start}
+        .rpt-tag.int{color:var(--text-muted);border-color:var(--border-light);background:var(--surface2)}
+        .rpt-tag.apoio{color:var(--accent3);border-color:rgba(246,166,35,.4);background:rgba(246,166,35,.08)}
+        .rpt-tag.doc{color:var(--accent2);border-color:rgba(56,217,169,.4);background:rgba(56,217,169,.08)}
+        .rpt-q{font-size:11.5px;color:var(--text);line-height:1.45;border-left:2px solid var(--accent);padding-left:8px}
+        .rpt-q span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);font-weight:700}
+        .rpt-lk{font-size:11px;color:var(--accent);background:none;border:0;cursor:pointer;padding:2px 0;text-align:left}
+        .rpt-lk:hover{text-decoration:underline}
       </style>
       <div class="page-header">
         <div>
           <div class="page-title">Relatórios</div>
-          <div class="page-subtitle">Documentos de prestação de contas gerados com os dados do sistema — Decreto nº 1.134/2024 · Manual SEDUC/FUNEC</div>
+          <div class="page-subtitle">Relatórios de acompanhamento, conferência e apoio ao processo — gerados com os dados do sistema. Os anexos oficiais (I a VIII) ficam em <b>Gerar Anexos</b>.</div>
         </div>
       </div>
       <div class="card mb-16" style="padding:14px 18px">
-        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:10px">Filtros (valem para o relatório que você gerar)</div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:10px">Recorte <span style="font-weight:400;color:var(--text-dim)">— opcional. Deixe tudo em branco para ver todos os TCs, parcelas e categorias.</span></div>
         <div class="form-grid form-grid-3">
           <div class="field"><label>Termo de Compromisso</label><select id="rpt-tc"></select></div>
           <div class="field"><label>Parcela</label><select id="rpt-par"></select></div>
           <div class="field"><label>Categoria</label><select id="rpt-tipo"></select></div>
           <div class="field"><label>Ano</label><select id="rpt-ano"></select></div>
-          <div class="field"><label>Data da notificação <span style="font-weight:400;color:var(--text-dim)">(só p/ resposta à diligência)</span></label><input type="date" id="rpt-aux"></div>
         </div>
       </div>
+      <div class="rpt-how">
+        <div class="rpt-step"><span class="rpt-n">1</span><span><b>Escolha o recorte</b><br>TC, parcela, categoria e ano (ou deixe em branco).</span></div>
+        <div class="rpt-step"><span class="rpt-n">2</span><span><b>Ache sua fase</b><br>Os blocos abaixo seguem a ordem do ciclo: acompanhar → prazos → conferir → montar → responder.</span></div>
+        <div class="rpt-step"><span class="rpt-n">3</span><span><b>Clique em Gerar</b><br>Depois imprima, baixe em Word ou em CSV (Excel).</span></div>
+      </div>
+      <div class="rpt-leg"><b style="color:var(--text)">Legenda:</b>
+        <span><span class="rpt-tag int">Conferência interna</span> uso da Caixa Escolar, sem assinatura</span>
+        <span><span class="rpt-tag apoio">Apoio a anexo</span> lista para preencher um anexo oficial</span>
+        <span><span class="rpt-tag doc">Documento do processo</span> assinado pelo Presidente</span></div>
       <div id="rpt-catalogo"></div>
       <div id="rpt-out" style="margin-top:22px"></div>
     </section>
@@ -17412,7 +17435,7 @@ const tcL=id=>{const t=tcObj(id);return t?(t.tcPaiId?'Aditivo ':'TC ')+t.numero:
 const H=x=>({t:'h',x}),P=x=>({t:'p',x}),A=(l,x)=>({t:'a',l,x});
 const T=(head,rows,o)=>Object.assign({t:'t',head,rows,r:[]},o||{}), KV=rows=>T(null,rows,{kv:1});
 const pct=(g,k)=>k?Math.round(g/k*100)+'%':'—';
-const ctx=()=>{const g=i=>document.getElementById(i).value;return{tc:g('rpt-tc'),par:g('rpt-par'),tipo:g('rpt-tipo'),ano:g('rpt-ano'),aux:g('rpt-aux')};};
+const ctx=()=>{const g=i=>document.getElementById(i).value;return{tc:g('rpt-tc'),par:g('rpt-par'),tipo:g('rpt-tipo'),ano:g('rpt-ano'),aux:(document.getElementById('rpt-aux')||{}).value||''};};
 const tcs=c=>(state.tcs||[]).filter(t=>!c.tc||String(t.id)===c.tc);
 const dsp=c=>(state.despesas||[]).filter(d=>(!c.tc||String(d.tcVinculo)===c.tc)&&(!c.par||d.parcela===c.par)&&(!c.tipo||d.tipo===c.tipo)&&(!c.ano||String(d.nfData||'').slice(0,4)===c.ano)).sort((a,b)=>String(a.nfData||'').localeCompare(String(b.nfData||'')));
 const gasto=(t,p,tp)=>sum((state.despesas||[]).filter(d=>String(d.tcVinculo)===String(t)&&(!p||d.parcela===p)&&(!tp||d.tipo===tp)),d=>PM(d.valor));
@@ -17553,21 +17576,43 @@ fed:{g:2,i:'🏛',n:'Verbas Federais (PDDE) — Posição por Programa',d:'Saldo
     rows.push([E(fedContaLabel(ct)),a,$(s.origem.custeio+s.origem.capital),$(sum(L.filter(l=>l.tipo==='entrada'),l=>Number(l.valor)||0)),$(sum(L.filter(l=>l.tipo==='despesa'),l=>Number(l.valor)||0)),$(sum(L.filter(l=>l.tipo==='rendimento'),l=>Number(l.valor)||0)),$(s.total)]);}));
   return [H('Verbas Federais (FNDE / PDDE) — Posição por Programa'),P('Em caso de coincidência de fontes, recursos federais são usados primeiro (Art. 15).'),T(['Programa','Ano','Reprogramado','Entradas','Despesas','Rendimentos','Saldo'],rows,{r:[2,3,4,5,6]})];}}
 };
-const GR=['Prestação de contas','Controle e conformidade','Conciliação, prazos e verbas','Relações especiais e encaminhamento'];
+const GR=[['Acompanhe a execução','Durante a vigência do TC: veja o que entrou, o que foi gasto e quanto falta.'],
+['Prazos e encerramento','Quando vence cada etapa e quanto sobra para devolver ao Município.'],
+['Confira antes de entregar','Encontre e corrija problemas antes de a SEDUC/FUNEC analisar.'],
+['Monte o processo','Listas de apoio aos anexos e o ofício de encaminhamento.'],
+['Responda à SEDUC/FUNEC','Se houver notificação ou diligência sobre a prestação de contas.']];
+const META={resumo:{b:0,k:'int',q:'Para ter, em uma tela, a situação de cada TC: valor, gasto, saldo e pendências.'},
+exec:{b:0,k:'int',an:'anx3',anl:'Anexo III',q:'Para conferir os números antes de assinar o Anexo III. O Anexo III oficial é gerado em Gerar Anexos.'},
+pagtos:{b:0,k:'int',an:'anx3',anl:'Anexo III',q:'Para revisar os pagamentos em ordem de data. A relação oficial das despesas já sai no Anexo III.'},
+fornec:{b:0,k:'int',q:'Antes de uma nova compra: veja quanto já foi pago a cada fornecedor e evite fracionamento.'},
+rend:{b:0,k:'int',q:'Todo mês, ao receber o extrato: confira se os rendimentos foram lançados nas parcelas.'},
+fed:{b:0,k:'int',q:'Para acompanhar o saldo de cada programa federal (PDDE) por ano.'},
+prazos:{b:1,k:'int',q:'Para saber até quando prestar contas, pedir aditivo e devolver saldo.'},
+saldo:{b:1,k:'int',q:'Perto do fim do TC: veja quanto sobrou por categoria e quanto devolver via GEA.'},
+conform:{b:2,k:'int',q:'Para ver, despesa por despesa, qual documento ainda falta.'},
+auditoria:{b:2,k:'int',q:'Faça antes de entregar: aponta erros que a análise costuma encontrar (espécie, vigência, limites, duplicidade).'},
+conc:{b:2,k:'int',q:'Ao fechar a parcela: confirme que cada despesa tem o débito correspondente no extrato.'},
+capital:{b:3,k:'apoio',an:'anx6',anl:'Anexo VI',q:'Para listar os bens e preencher o Termo de Doação (Anexo VI).'},
+campo:{b:3,k:'apoio',an:'anx7',anl:'Anexo VII',q:'Para listar as despesas e preencher o Formulário de Trabalho de Campo (Anexo VII).'},
+obras:{b:3,k:'apoio',an:'anx8',anl:'Anexo VIII',q:'Para listar as obras e preparar o Termo de Recebimento Definitivo (Anexo VIII).'},
+oficio:{b:3,k:'doc',s:1,q:'No dia de entregar a prestação de contas: ofício com o índice dos anexos.'},
+diligencia:{b:4,k:'doc',s:1,q:'Ao receber notificação da SEDUC/FUNEC: responda pendência por pendência dentro do prazo.'}};
+const KL={int:'Conferência interna · sem assinatura',apoio:'Apoio a anexo · sem assinatura',doc:'Documento do processo · assinatura do Presidente'};
 let cur=null;
 const sig=(n,r)=>'<div><div class="ln"></div><b>'+E(n)+'</b><br>'+r+'</div>';
-function paper(k,c,body){const x=R[k],g=n=>typeof window[n]!=='undefined'?'':'',cf=[typeof CF1!=='undefined'&&CF1,typeof CF2!=='undefined'&&CF2,typeof CF3!=='undefined'&&CF3].filter(Boolean);
+function paper(k,c,body){const x=R[k],m=META[k],dc=m.k==='doc',CE=E(typeof CAIXA_ESCOLAR!=='undefined'?CAIXA_ESCOLAR:''),CJ=E(typeof CNPJ_CE!=='undefined'?CNPJ_CE:'');
   const tcn=c.tc?tcL(c.tc):'Todos os TCs',fl=[tcn,c.par?'Parcela '+c.par:'',c.tipo?tipoLabel(c.tipo):'',c.ano||''].filter(Boolean).join(' · ');
-  return '<div class="rpt-paper"><div class="rh">'+(typeof _PMC_LOGO!=='undefined'?'<img src="'+_PMC_LOGO+'" alt="">':'')+'<div><b>PREFEITURA MUNICIPAL DE CONTAGEM</b><br>Secretaria Municipal de Educação<br>Caixa Escolar '+E(typeof CAIXA_ESCOLAR!=='undefined'?CAIXA_ESCOLAR:'')+' — CNPJ '+E(typeof CNPJ_CE!=='undefined'?CNPJ_CE:'')+'</div></div><div class="rf">'+E(fl)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+'</div>'+body+
-  '<p class="loc">Contagem, '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})+'.</p><div class="sg">'+sig(typeof PRESIDENTE!=='undefined'?PRESIDENTE:'','Presidente da Caixa Escolar')+(k==='oficio'?'':sig(typeof TESOUREIRO!=='undefined'?TESOUREIRO:'','Tesoureiro(a)'))+'</div>'+
-  (x.cf?'<div class="sg">'+cf.map(n=>sig(n,'Conselho Fiscal')).join('')+'</div>':'')+'</div>';}
+  const head=dc?'<div class="rh">'+(typeof _PMC_LOGO!=='undefined'?'<img src="'+_PMC_LOGO+'" alt="">':'')+'<div><b>PREFEITURA MUNICIPAL DE CONTAGEM</b><br>Secretaria Municipal de Educação<br>Caixa Escolar '+CE+' — CNPJ '+CJ+'</div></div>'
+   :'<div class="rh"><div><b>Caixa Escolar '+CE+'</b> — CNPJ '+CJ+'</div></div><div class="nt">'+(m.k==='apoio'?'Lista de apoio ao <b>'+m.anl+'</b>. O documento oficial, com as assinaturas exigidas, é gerado em <b>Gerar Anexos</b>.':'Relatório de conferência interna. Não integra o processo de prestação de contas e não requer assinatura.')+'</div>';
+  return '<div class="rpt-paper">'+head+'<div class="rf">'+E(fl)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+'</div>'+body+
+  (dc?'<p class="loc">Contagem, '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})+'.</p><div class="sg">'+sig(typeof PRESIDENTE!=='undefined'?PRESIDENTE:'','Presidente da Caixa Escolar')+'</div>':'')+'</div>';}
 function html(bl){return bl.map(b=>{
   if(b.t==='h')return '<h3>'+b.x+'</h3>';if(b.t==='p')return '<p>'+b.x+'</p>';if(b.t==='a')return '<div class="al al-'+b.l+'">'+b.x+'</div>';
   const rr=i=>b.r.includes(i)?' class="r"':'';let s='<table>';
   if(b.head)s+='<thead><tr>'+b.head.map((h,i)=>'<th'+rr(i)+'>'+h+'</th>').join('')+'</tr></thead>';
   s+='<tbody>'+(b.rows.length?b.rows.map(r=>'<tr>'+r.map((x,i)=>'<td'+(b.kv&&i===0?' class="k"':rr(i))+'>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+(b.head?b.head.length:2)+'" class="e">Sem registros para o filtro selecionado.</td></tr>')+'</tbody>';
   if(b.foot)s+='<tfoot><tr>'+b.foot.map((x,i)=>'<td'+rr(i)+'>'+x+'</td>').join('')+'</tr></tfoot>';return s+'</table>';}).join('');}
-const CSS='@page{size:A4;margin:14mm}body{margin:0;background:#fff}.rpt-paper{font:12px/1.5 "Segoe UI",Arial,sans-serif;color:#111;background:#fff;padding:26px 30px}.rpt-paper .rh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #111;padding-bottom:10px;font-size:11.5px}.rpt-paper .rh img{height:54px}.rpt-paper .rf{font-size:10.5px;color:#555;margin:6px 0 14px}.rpt-paper h3{font-size:14px;margin:18px 0 6px;color:#1a2b55}.rpt-paper p{margin:6px 0}.rpt-paper table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:10.5px}.rpt-paper th{background:#eef1f6;text-align:left;padding:5px 6px;border:1px solid #c9d0de;font-size:9.5px;text-transform:uppercase}.rpt-paper td{padding:5px 6px;border:1px solid #d5dae5;vertical-align:top}.rpt-paper tfoot td{background:#f4f6fa;font-weight:700}.rpt-paper .r{text-align:right;white-space:nowrap}.rpt-paper .k{background:#f4f6fa;font-weight:600;width:42%}.rpt-paper .e{text-align:center;color:#777;padding:14px}.rpt-paper .al{padding:9px 12px;border-radius:6px;margin:8px 0;border:1px solid}.al-w{background:#fff8e6;border-color:#f0d58c}.al-e{background:#fdecec;border-color:#f1a9a9}.al-s{background:#e9f8f0;border-color:#9fd9bb}.al-i{background:#eaf2fd;border-color:#a9c7f0}.rpt-paper .loc{margin-top:26px}.rpt-paper .sg{display:flex;gap:30px;margin-top:34px;text-align:center;font-size:11px;page-break-inside:avoid}.rpt-paper .sg>div{flex:1}.rpt-paper .ln{border-top:1px solid #111;margin-bottom:4px}.rpt-paper tr{page-break-inside:avoid}';
+const CSS='@page{size:A4;margin:14mm}body{margin:0;background:#fff}.rpt-paper{font:12px/1.5 "Segoe UI",Arial,sans-serif;color:#111;background:#fff;padding:26px 30px}.rpt-paper .rh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #111;padding-bottom:10px;font-size:11.5px}.rpt-paper .rh img{height:54px}.rpt-paper .rf{font-size:10.5px;color:#555;margin:6px 0 14px}.rpt-paper h3{font-size:14px;margin:18px 0 6px;color:#1a2b55}.rpt-paper p{margin:6px 0}.rpt-paper table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:10.5px}.rpt-paper th{background:#eef1f6;text-align:left;padding:5px 6px;border:1px solid #c9d0de;font-size:9.5px;text-transform:uppercase}.rpt-paper td{padding:5px 6px;border:1px solid #d5dae5;vertical-align:top}.rpt-paper tfoot td{background:#f4f6fa;font-weight:700}.rpt-paper .r{text-align:right;white-space:nowrap}.rpt-paper .k{background:#f4f6fa;font-weight:600;width:42%}.rpt-paper .e{text-align:center;color:#777;padding:14px}.rpt-paper .al{padding:9px 12px;border-radius:6px;margin:8px 0;border:1px solid}.al-w{background:#fff8e6;border-color:#f0d58c}.al-e{background:#fdecec;border-color:#f1a9a9}.al-s{background:#e9f8f0;border-color:#9fd9bb}.al-i{background:#eaf2fd;border-color:#a9c7f0}.rpt-paper .loc{margin-top:26px}.rpt-paper .sg{display:flex;gap:30px;margin-top:34px;text-align:center;font-size:11px;page-break-inside:avoid}.rpt-paper .sg>div{flex:1}.rpt-paper .ln{border-top:1px solid #111;margin-bottom:4px}.rpt-paper tr{page-break-inside:avoid}.rpt-paper .nt{background:#f4f6fa;border-left:3px solid #1a2b55;padding:6px 10px;font-size:10.5px;color:#444;margin:8px 0}';
 const slug=()=>(cur?cur.k:'relatorio')+'_'+new Date().toISOString().slice(0,10);
 const dl_=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
 const full=()=>'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+E(R[cur.k].n)+'</title><style>'+CSS+'</style></head><body>'+cur.paper+'</body></html>';
@@ -17586,7 +17631,12 @@ window.rptInit=function(){const set=(id,h)=>{const e=document.getElementById(id)
   set('rpt-tipo','<option value="">Todas as categorias</option>'+TP.map(t=>'<option value="'+t+'">'+tipoLabel(t)+'</option>').join(''));
   set('rpt-ano','<option value="">Todos os anos</option>'+[2025,2026,2027].map(a=>'<option>'+a+'</option>').join(''));
   const cat=document.getElementById('rpt-catalogo');if(cat.dataset.ok)return;cat.dataset.ok=1;
-  cat.innerHTML=GR.map((g,gi)=>'<div class="rpt-gt">'+g+'</div><div class="rpt-grid">'+Object.keys(R).filter(k=>R[k].g===gi).map(k=>'<div class="rpt-card"><div class="rpt-ic">'+R[k].i+'</div><div class="rpt-tt">'+R[k].n+'</div><div class="rpt-ds">'+R[k].d+'</div><div class="rpt-rf">'+R[k].ref+'</div><button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:auto" onclick="rptGerar(\''+k+'\')">Gerar</button></div>').join('')+'</div>').join('');};
+  const card=k=>{const m=META[k],r=R[k];return '<div class="rpt-card"><div style="display:flex;gap:8px;align-items:center"><span class="rpt-ic">'+r.i+'</span><div class="rpt-tt">'+r.n+'</div></div><span class="rpt-tag '+m.k+'">'+KL[m.k]+'</span><div class="rpt-ds">'+r.d+'</div><div class="rpt-q"><span>Quando usar</span>'+m.q+'</div><div class="rpt-rf">'+r.ref+'</div>'
+    +(k==='diligencia'?'<div class="field" style="margin:0"><label style="font-size:11px">Data da notificação</label><input type="date" id="rpt-aux"></div>':'')
+    +'<button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:auto" onclick="rptGerar(\''+k+'\')">Gerar</button>'
+    +(m.an?'<button class="rpt-lk" onclick="rptIrAnexo(\''+m.an+'\')">'+(m.k==='apoio'?'Ir ao '+m.anl+' (documento oficial) →':'Documento oficial: '+m.anl+' em Gerar Anexos →')+'</button>':'')+'</div>';};
+  cat.innerHTML=GR.map((g,gi)=>'<div class="rpt-bk"><div class="rpt-bh"><span class="rpt-bn">'+(gi+1)+'</span><span class="rpt-bt">'+g[0]+'</span></div><div class="rpt-bd">'+g[1]+'</div><div class="rpt-grid">'+Object.keys(R).filter(k=>META[k].b===gi).map(card).join('')+'</div></div>').join('');};
+window.rptIrAnexo=function(id){showSection('anexos');const t=document.querySelector('#anexo-tabs .parcela-tab[onclick*="\''+id+'\'"]');mostrarAnexo(id,t);};
 })();
 
 </script>
