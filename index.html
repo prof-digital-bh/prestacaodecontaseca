@@ -7584,7 +7584,7 @@ async function salvarDespesa() {
       if (pvPeriodo.dataLimite) {
         const limite = new Date(pvPeriodo.dataLimite + 'T00:00:00');
         if (nfDate > limite) {
-          alert(`⛔ Data da NF (${nfDate.toLocaleDateString('pt-BR')}) é posterior à Data Limite da parcela (${limite.toLocaleDateString('pt-BR')}).\n\nNão é permitido lançar despesas após a Data Limite (prazo de entrega da prestação de contas).`);
+          alert(`⛔ Data da NF (${nfDate.toLocaleDateString('pt-BR')}) é posterior à data limite da parcela (${limite.toLocaleDateString('pt-BR')}).\n\nNão é permitido lançar despesas após o prazo desta parcela.`);
           return;
         }
       }
@@ -7596,7 +7596,7 @@ async function salvarDespesa() {
         if (nfDate > termino) {
           const terminoFmt = termino.toLocaleDateString('pt-BR');
           const limiteFmt = pvPeriodo.dataLimite ? new Date(pvPeriodo.dataLimite + 'T00:00:00').toLocaleDateString('pt-BR') : '—';
-          if (!confirm(`⚠ ATENÇÃO: Este lançamento é passível de ser RECUSADO na prestação de contas.\n\nA data da NF (${nfDate.toLocaleDateString('pt-BR')}) é posterior ao Término da Execução (${terminoFmt}). O sistema permite o lançamento porque a data ainda está dentro da Data Limite (${limiteFmt}), mas o gasto deveria ter sido realizado até o Término da Execução.\n\nDeseja continuar mesmo assim?`)) return;
+          if (!confirm(`⚠ ATENÇÃO: Despesa lançada após o Término da Execução (${terminoFmt}).\n\nEmbora a data ainda esteja dentro do prazo de prestação de contas (até ${limiteFmt}), o gasto deveria ter ocorrido até o Término da Execução. Lançamentos fora desse período podem sujeitar a Caixa Escolar a sanções.\n\nDeseja continuar mesmo assim?`)) return;
         }
       }
     }
@@ -9898,15 +9898,12 @@ function imprimirPendencias() {
   };
 
   // ── Calcula a situação do prazo de entrega (mesma lógica usada em "Alertas e Prazos") ──
-  const _statusPrazoEntrega = (pvRef, tcRef) => {
-    const _pr = prazosParcela(pvRef, tcRef);
-    if (!_pr.termino || !_pr.limite) return { texto: 'Data limite não definida para esta parcela.', cor:'#555', bg:'#f1f5f9', border:'#cbd5e1' };
+  const _statusPrazoEntrega = (dataLimiteSrc) => {
+    if (!dataLimiteSrc) return { texto: 'Data limite não definida para esta parcela.', cor:'#555', bg:'#f1f5f9', border:'#cbd5e1' };
     try {
       const hoje = new Date(); hoje.setHours(0,0,0,0);
-      // dataLimite (nesta função) = fim do período de gastos = Término da Execução
-      // prazoEntrega = Data Limite da parcela (prazo para entregar a prestação de contas)
-      const dataLimite   = _pr.termino;
-      const prazoEntrega = _pr.limite;
+      const dataLimite   = new Date(dataLimiteSrc + 'T00:00:00');
+      const prazoEntrega = new Date(dataLimite); prazoEntrega.setDate(prazoEntrega.getDate() + 30);
       const diffGasto    = Math.round((dataLimite  - hoje) / 864e5);
       const diffEntrega  = Math.round((prazoEntrega - hoje) / 864e5);
       const limiteFmt = dataLimite.toLocaleDateString('pt-BR');
@@ -9918,7 +9915,7 @@ function imprimirPendencias() {
         return { texto: `📋 Período de gastos encerrado em ${limiteFmt}. Restam ${diffEntrega} dia(s) para entregar a prestação de contas (até ${prazoFmt}).`, cor:'#c0392b', bg:'#fdecea', border:'#f5c6cb' };
       }
       if (diffGasto <= 7) {
-        return { texto: `⏰ Últimos ${diffGasto} dia(s) para gastar (término da execução: ${limiteFmt}). Prestação de contas até ${prazoFmt}.`, cor:'#c0392b', bg:'#fdecea', border:'#f5c6cb' };
+        return { texto: `⏰ Últimos ${diffGasto} dia(s) para gastar. Limite: ${limiteFmt}. Entrega até ${prazoFmt}.`, cor:'#c0392b', bg:'#fdecea', border:'#f5c6cb' };
       }
       if (diffGasto <= 15) {
         return { texto: `⚠️ Atenção: ${diffGasto} dias restantes para o limite de gastos (${limiteFmt}). Entrega até ${prazoFmt}.`, cor:'#8a6100', bg:'#fff3cd', border:'#ffe08a' };
@@ -9943,9 +9940,9 @@ function imprimirPendencias() {
     const tcLbl = tcObj ? (tcObj.tcPaiId ? 'Aditivo ' + tcObj.numero : 'TC ' + tcObj.numero) : '';
     const parLbl = dsp.parcela ? (parNomes[dsp.parcela] || ('Parcela ' + dsp.parcela)) : '';
     const pv = (state.parcelaValores||[]).find(p => String(p.tcId) === String(dsp.tcVinculo) && p.parcela === dsp.parcela);
-    const _prG = prazosParcela(pv, tcObj);
-    const statusPrazo = _statusPrazoEntrega(pv, tcObj);
-    gruposMap[key] = { tcId: dsp.tcVinculo||'x', parcela: dsp.parcela||'x', tcLabel: tcLbl, parcelaLabel: parLbl, dataTermino: _prG.terminoISO, dataLimite: _prG.limiteISO, statusPrazo, fornItens: [] };
+    const dataLimiteSrc = pv?.dataLimite || tcObj?.fim || null;
+    const statusPrazo = _statusPrazoEntrega(dataLimiteSrc);
+    gruposMap[key] = { tcId: dsp.tcVinculo||'x', parcela: dsp.parcela||'x', tcLabel: tcLbl, parcelaLabel: parLbl, dataLimite: dataLimiteSrc, statusPrazo, fornItens: [] };
     gruposOrdem.push(key);
   });
 
@@ -9996,7 +9993,7 @@ function imprimirPendencias() {
       <div style="border:1px solid #dee2e6;border-radius:8px;padding:14px 16px;margin-bottom:14px;break-inside:avoid">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eee">
           <div style="font-size:14px;font-weight:800;color:#1a1a2e">${[g.tcLabel, g.parcelaLabel].filter(Boolean).join(' · ') || 'Parcela'}</div>
-          <div style="font-size:12px;color:#555">Término da Execução: <strong>${_fmtDataBR(g.dataTermino)}</strong> &nbsp;·&nbsp; Data Limite (prestação de contas): <strong>${_fmtDataBR(g.dataLimite)}</strong></div>
+          <div style="font-size:12px;color:#555">Data Limite: <strong>${_fmtDataBR(g.dataLimite)}</strong></div>
         </div>
         ${g.statusPrazo && g.statusPrazo.texto ? `<div style="background:${g.statusPrazo.bg};border:1px solid ${g.statusPrazo.border};border-radius:6px;padding:7px 12px;font-size:12px;color:${g.statusPrazo.cor};font-weight:700;margin-bottom:10px">${g.statusPrazo.texto}</div>` : ''}
         ${anexosHtml}
@@ -10958,17 +10955,16 @@ function imprimirAba(nomeAba, filtros) {
       // Não alertar se prestação já foi entregue à SEDUC/FUNEC
       const sitRec = (state.parcelaSituacoes||[]).find(s=>String(s.tcId)===String(pv.tcId)&&s.parcela===pv.parcela);
       if (SIT_ENTREGUE_TC.includes(sitRec?.situacao||'')) return;
-      // Término da Execução = fim dos gastos; Data Limite = prazo de entrega da prestação
-      const _pr = prazosParcela(pv, tcItem);
-      if (!_pr.termino || !_pr.limite) return;
+      // Usar dataLimite da parcela; se ausente, usar data de fim do TC como fallback
+      const dataLimiteSrc = pv.dataLimite || tcItem.fim || null;
+      if (!dataLimiteSrc) return;
       // Tipos com valor > 0
       const tiposAl = tipoChavesAl.filter(t=>(_pm(pv[t]||'0'))>0);
       const tiposLbl = tiposAl.length>0 ? ` [${tiposAl.map(t=>tipoNomesAl[t]).join(' · ')}]` : '';
-      const _obsEst = _obsPrazoEstimado(_pr);
-      const semLimiteSuf = _obsEst ? ' ⚠ ' + _obsEst : '';
+      const semLimiteSuf = !pv.dataLimite ? ' ⚠ Data limite não definida — usando fim do TC.' : '';
       try {
-        const dataLimite   = _pr.termino;  // fim do período de gastos (Término da Execução)
-        const prazoEntrega = _pr.limite;   // prazo de entrega da prestação (Data Limite)
+        const dataLimite   = new Date(dataLimiteSrc+'T00:00:00');
+        const prazoEntrega = new Date(dataLimite); prazoEntrega.setDate(prazoEntrega.getDate()+30);
         const diffGasto    = Math.round((dataLimite-hoje)/864e5);
         const diffEntrega  = Math.round((prazoEntrega-hoje)/864e5);
         const nP  = parcelaNomesAlerta[pv.parcela]||`Parcela ${pv.parcela}`;
@@ -12962,13 +12958,12 @@ function renderAlertas() {
     const situacao = sitRec ? sitRec.situacao : '';
     if (SIT_ENTREGUE.includes(situacao)) return;
 
-    // Término da Execução = fim dos gastos; Data Limite = prazo de entrega da prestação
-    const _pr = prazosParcela(pv, tcItem);
-    if (!_pr.termino || !_pr.limite) return;
+    const dataLimiteSrc = pv.dataLimite || tcItem.fim || null;
+    if (!dataLimiteSrc) return;
     const tiposAtivos = tipoChaves.filter(t => parseMoney(pv[t]||'0') > 0);
     try {
-      const dataLimite = _pr.termino;     // fim do período de gastos (Término da Execução)
-      const prazoEntrega = _pr.limite;    // prazo de entrega da prestação (Data Limite)
+      const dataLimite = new Date(dataLimiteSrc + 'T00:00:00');
+      const prazoEntrega = new Date(dataLimite); prazoEntrega.setDate(prazoEntrega.getDate() + 30);
       const diffGasto   = Math.round((dataLimite  - hoje)/(1000*60*60*24));
       const diffEntrega = Math.round((prazoEntrega - hoje)/(1000*60*60*24));
       const nomeParc = parcelaNomesAlerta[pv.parcela] || `Parcela ${pv.parcela}`;
@@ -12977,8 +12972,7 @@ function renderAlertas() {
       const limiteFmt  = dataLimite.toLocaleDateString('pt-BR');
       const prazoFmt   = prazoEntrega.toLocaleDateString('pt-BR');
       const tiposStr   = tiposAtivos.length ? tiposAtivos.map(t=>tipoNomesAlerta[t]).join(' · ') : '';
-      const _obsEst2   = _obsPrazoEstimado(_pr);
-      const semLimObs  = _obsEst2 ? ' (' + _obsEst2 + ')' : '';
+      const semLimObs  = !pv.dataLimite ? ' (usando data de fim do TC como referência)' : '';
 
       if (diffEntrega < 0) {
         alertas.push({ nivel:'critico', icon:'🚨',
@@ -13605,32 +13599,6 @@ function calcDataLimiteFromTermino(dataTerminoISO) {
   } catch (e) { return ''; }
 }
 
-// Prazos de uma parcela:
-//   Término da Execução = último dia para REALIZAR gastos;
-//   Data Limite         = prazo para ENTREGAR a prestação de contas
-//                         (último dia do mês subsequente ao término).
-// Se faltar uma das datas, ela é derivada da outra; sem nenhuma, usa o fim do TC como término.
-function prazosParcela(pv, tcItem) {
-  const toD = v => { if (!v) return null; const d = new Date(v + 'T00:00:00'); return isNaN(d) ? null : d; };
-  const toISO = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
-  let termino = toD(pv && pv.dataTermino);
-  let limite  = toD(pv && pv.dataLimite);
-  let estimado = '';
-  if (!limite && termino) { limite = toD(calcDataLimiteFromTermino(pv.dataTermino)); estimado = 'limite'; }
-  else if (!termino && limite) { termino = new Date(limite.getFullYear(), limite.getMonth(), 0); estimado = 'termino'; }
-  else if (!termino && !limite) {
-    const fim = toD(tcItem && tcItem.fim);
-    if (fim) { termino = fim; limite = toD(calcDataLimiteFromTermino(tcItem.fim)); estimado = 'tc'; }
-  }
-  return { termino, limite, terminoISO: toISO(termino), limiteISO: toISO(limite), estimado };
-}
-function _obsPrazoEstimado(pr) {
-  if (pr.estimado === 'tc') return 'Datas da parcela não definidas — usando o fim do TC como término da execução.';
-  if (pr.estimado === 'limite') return 'Data limite não definida — calculada a partir do término da execução.';
-  if (pr.estimado === 'termino') return 'Término da execução não definido — estimado a partir da data limite.';
-  return '';
-}
-
 // Ao alterar o Término da Execução, recalcula automaticamente a Data Limite.
 function autoCalcDataLimitePV(i) {
   const termino = _pvRows[i].dataTermino;
@@ -13702,10 +13670,10 @@ function renderPVTable() {
         <input type="date" value="${r.dataCredito||''}" oninput="_pvRows[${i}].dataCredito=this.value" title="Data do crédito na conta da escola" style="background:var(--surface3);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12px;color:var(--accent2);width:130px">
       </td>
       <td>
-        <input type="date" value="${r.dataTermino||''}" oninput="_pvRows[${i}].dataTermino=this.value" onchange="autoCalcDataLimitePV(${i})" title="Término da Execução: último dia para realizar gastos desta parcela (a Data Limite é recalculada automaticamente)" style="background:var(--surface3);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12px;color:var(--text-muted);width:130px">
+        <input type="date" value="${r.dataTermino||''}" oninput="_pvRows[${i}].dataTermino=this.value" onchange="autoCalcDataLimitePV(${i})" title="Data de término da execução da parcela (a Data Limite é recalculada automaticamente)" style="background:var(--surface3);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12px;color:var(--text-muted);width:130px">
       </td>
       <td>
-        <input type="date" value="${r.dataLimite||''}" oninput="_pvRows[${i}].dataLimite=this.value" title="Data Limite: prazo para entregar a prestação de contas desta parcela — calculado automaticamente como o último dia do mês seguinte ao Término da Execução (pode ser ajustado manualmente)" style="background:var(--surface3);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12px;color:var(--accent-red);width:130px">
+        <input type="date" value="${r.dataLimite||''}" oninput="_pvRows[${i}].dataLimite=this.value" title="Último dia para gastar o valor desta parcela — calculado automaticamente a partir do Término da Execução (último dia do mês seguinte), mas pode ser ajustado manualmente" style="background:var(--surface3);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12px;color:var(--accent-red);width:130px">
       </td>
       <td><button class="action-btn del" onclick="removerLinhaPV(${i})" title="Remover linha">✕</button></td>
     </tr>
@@ -17286,16 +17254,15 @@ function focoItens(){
     const total=tipos.reduce((a,t)=>a+parseMoney(pv[t]||'0'),0);
     const gasto=(state.despesas||[]).filter(d=>String(d.tcVinculo)===String(pv.tcId)&&d.parcela===pv.parcela).reduce((a,d)=>a+parseMoney(d.valor),0);
     const credito=_fDate(pv.dataCredito);
-    const _pr=prazosParcela(pv,tc);
-    const limite=_pr.termino;   // fim do período de gastos = Término da Execução
-    const entrega=_pr.limite;   // prazo de prestação de contas = Data Limite
+    const limite=_fDate(pv.dataLimite)||_fDate(tc.fim);
+    let entrega=null; if(limite){ entrega=new Date(limite); entrega.setDate(entrega.getDate()+30); }
     const entregue=_FSIT_ENTREGUE.includes(sit);
     const aReceber=!entregue&&(sit==='nao_creditada'||(credito&&credito>hoje));
     let grupo='andamento', prox=null;
     if(entregue) grupo='historico';
     else if(aReceber){ grupo='receber'; if(credito) prox={rot:'Crédito previsto em',data:credito}; }
     else {
-      if(limite&&limite>=hoje) prox={rot:'Gastar até (término da execução)',data:limite};
+      if(limite&&limite>=hoje) prox={rot:'Gastar até',data:limite};
       else if(entrega) prox={rot:'Prestar contas até',data:entrega};
       if(!sit && entrega && _fDias(entrega,hoje)<-90) grupo='historico';
     }
@@ -17303,7 +17270,7 @@ function focoItens(){
     if(grupo==='andamento'&&dias!==null&&dias<=30) grupo='vencer';
     let urg='ok'; if(grupo==='receber') urg='receber'; else if(grupo==='historico') urg='ok';
     else if(dias!==null){ urg=dias<=7?'critico':(dias<=30?'atencao':'ok'); }
-    itens.push({pv,tc,tcLabel,sit,total,gasto,aReceber,tipos:tipos.filter(t=>parseMoney(pv[t]||'0')>0).map(t=>nomes[t]+' '+_fMoney(parseMoney(pv[t]))),prox,dias,grupo,urg,credito,dataRef:(entrega||limite||credito||null)});
+    itens.push({pv,tc,tcLabel,sit,total,gasto,aReceber,tipos:tipos.filter(t=>parseMoney(pv[t]||'0')>0).map(t=>nomes[t]+' '+_fMoney(parseMoney(pv[t]))),prox,dias,grupo,urg,credito,dataRef:(limite||credito||null)});
   });
   // ── Vínculos (complemento de valor entre TC/Aditivos na mesma parcela) ──
   // Parcelas ligadas formam UMA bolsa de dinheiro: crédito e gasto são somados e
