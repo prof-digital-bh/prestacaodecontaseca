@@ -1163,6 +1163,17 @@
     white-space: nowrap;
   }
   .sit-analise    { background: rgba(79,142,247,0.15); color: var(--accent);     border: 1px solid rgba(79,142,247,0.3); }
+  /* Em Análise: pequena listra amarela diagonal dentro da faixa colorida */
+  .sit-pill.sit-analise::before {
+    content: '';
+    display: inline-block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 10px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(-45deg, #f6c23e 0 3px, rgba(246,194,62,0.15) 3px 6px);
+    box-shadow: 0 0 0 1px rgba(246,194,62,0.55);
+  }
   .sit-aprovada   { background: rgba(56,217,169,0.15); color: var(--accent2);    border: 1px solid rgba(56,217,169,0.3); }
   .sit-ajuste     { background: rgba(246,166,35,0.15); color: var(--accent3);    border: 1px solid rgba(246,166,35,0.3); }
   .sit-ressalvas  { background: rgba(181,123,238,0.15);color: var(--alem);       border: 1px solid rgba(181,123,238,0.3); }
