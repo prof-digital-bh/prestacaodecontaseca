@@ -6110,7 +6110,7 @@ init();
                   <th style="width:82px;text-align:center">Pg. Início</th>
                   <th style="width:82px;text-align:center">Pg. Final</th>
                   <th style="width:130px">Status</th>
-                  <th>Observações</th>
+                  <th style="min-width:240px">Observações</th>
                   <th style="width:36px"></th>
                 </tr>
               </thead>
@@ -16383,11 +16383,12 @@ function pgRenderTabela() {
       <td style="text-align:center">${pgIniCell}</td>
       <td style="text-align:center">${pgFinCell}</td>
       <td><select style="font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Outfit',sans-serif;cursor:pointer" onchange="pgSetStatus(${idx},this.value)" ${disabled}>${statusOpts}</select></td>
-      <td><input style="font-size:12px;padding:5px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--text);width:100%;font-family:'Outfit',sans-serif;outline:none" type="text" value="${pgEscHtml(p.obs||'')}" ${disabled} onchange="pgSetObs(${idx},this.value)" placeholder="${p.condicional&&!p.incluir?'(não incluído)':'Observações...'}"></td>
+      <td><textarea class="pg-obs-ta" rows="2" style="font-size:12px;padding:5px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--text);width:100%;min-width:220px;min-height:44px;font-family:'Outfit',sans-serif;outline:none;resize:vertical;line-height:1.4;overflow:hidden;display:block" ${disabled} oninput="pgAutoGrow(this);pgSetObs(${idx},this.value)" onchange="pgSetObs(${idx},this.value)" placeholder="${p.condicional&&!p.incluir?'(não incluído)':'Observações...'}">${pgEscHtml(p.obs||'')}</textarea></td>
       <td></td>
     `;
     tbody.appendChild(tr);
   });
+  if (window.pgAutoGrowAll) { pgAutoGrowAll(); setTimeout(pgAutoGrowAll, 60); }
 }
 
 // ── Recalcula pgInicio/pgFinal em cascata (capa excluída) ──
@@ -16430,6 +16431,8 @@ window.pgSetPgManual = function(idx, campo, val) {
 window.pgSetPg = function(idx, campo, val) { window.pgSetPgManual(idx, campo, val); };
 window.pgSetStatus   = function(idx, val) { pgState.partes[idx].status   = val; };
 window.pgSetObs      = function(idx, val) { pgState.partes[idx].obs      = val; };
+window.pgAutoGrow = function(el) { el.style.height = 'auto'; el.style.height = Math.max(44, el.scrollHeight + 2) + 'px'; };
+window.pgAutoGrowAll = function() { document.querySelectorAll('#pg-tbody .pg-obs-ta').forEach(window.pgAutoGrow); };
 window.pgSetNumNota  = function(idx, val) { pgState.partes[idx].numNota  = val; };
 window.pgSetTomador  = function(idx, val) { pgState.partes[idx].tomador  = val; };
 
